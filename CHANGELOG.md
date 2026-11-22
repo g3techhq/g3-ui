@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Pinching no longer zooms the whole app. Web views on Android and iOS magnified the entire interface, headers and toolbars included, on a two-finger spread; the page root and the app shell now set `touch-action: pan-x pan-y`, which keeps scrolling and drops pinch zoom. A surface that should zoom handles the gesture itself, and an app that wants page zoom back sets `touch-action` on `html` (the rule has zero specificity).
 - No scrollbars anywhere by default: wide shells no longer draw the thin content scrollbar (added in 0.4.0), and a sticky-header `Table` scrolls without one. The content still scrolls with the wheel, touch and keyboard.
 - An expanded navigation rail shows an item's badge at the trailing end of its row, as a Material navigation drawer does, instead of on the icon's corner where it covered the label.
 - A `NavRail` or `AdaptiveNav` opened or closed with its toggle animates like a hover rail: the rail widens and narrows, the page beside it gives way, and the labels slide out of and back into their icons, instead of jumping between layouts. An expanded row's icon now sits where the closed rail's icon does (2px further in), and a long label is cut off rather than ending in an ellipsis. `NavItem` renders a hidden copy of its label (`g3-nav-item-tooltip`) for the closed rail's tooltip.

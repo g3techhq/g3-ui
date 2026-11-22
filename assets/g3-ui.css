@@ -124,6 +124,17 @@ body.g3-overlay-scroll-locked {
     padding: 0;
 }
 
+/* An app is not a web page: spreading two fingers must not magnify the whole
+   interface, toolbars and all. Web views on Android and iOS zoom the page
+   whatever the viewport tag says, so pinch is turned off at the root and
+   panning is kept. A surface that should zoom (a map, a page of sheet music)
+   follows the two fingers itself. The browser's own zoom and the system's
+   text size are not affected. Zero specificity, so an app can opt back in. */
+:where(html):has(.g3-app-shell),
+:where(.g3-app-shell) {
+    touch-action: pan-x pan-y;
+}
+
 .g3-app-shell::-webkit-scrollbar,
 .g3-app-shell *::-webkit-scrollbar {
     display: none;
