@@ -222,7 +222,7 @@ test('images mark their wrapper from document-level load and error, and settled 
   assert.equal(env.document.count(), 0);
 });
 
-test('top-layer presentation preserves toast priority and advances reopened overlays', () => {
+test('top-layer surfaces follow presentation order, toasts included', () => {
   const order = [];
   const layer = (id) => Object.assign(new Element(), { id,
     matches: () => order.includes(id),
@@ -231,13 +231,17 @@ test('top-layer presentation preserves toast priority and advances reopened over
   const env = environment({ sheet: layer('sheet'), modal: layer('modal'), toast: layer('toast') });
   vm.runInNewContext(source('layers.js'), env.globals);
   const manager = env.window[Symbol.for('g3-ui.layers')];
-  manager.present('sheet', true, 0, 0);
-  manager.present('toast', true, 0, 1);
-  manager.present('modal', true, 0, 0);
-  assert.deepEqual(order, ['sheet', 'modal', 'toast']);
-  manager.present('sheet', false, 200, 0);
-  manager.present('sheet', true, 200, 0);
-  assert.deepEqual(order, ['modal', 'sheet', 'toast']);
+  // A toast shown over an open sheet lands above it...
+  manager.present('sheet', true, 0);
+  manager.present('toast', true, 0);
+  assert.deepEqual(order, ['sheet', 'toast']);
+  // ...and a surface opened while the toast shows covers it.
+  manager.present('modal', true, 0);
+  assert.deepEqual(order, ['sheet', 'toast', 'modal']);
+  // Reopening a surface brings it to the front.
+  manager.present('sheet', false, 200);
+  manager.present('sheet', true, 200);
+  assert.deepEqual(order, ['toast', 'modal', 'sheet']);
   for (const id of ['modal', 'sheet', 'toast']) manager.remove(id);
   assert.equal(order.length, 0);
 });
@@ -256,13 +260,13 @@ test('a confined layer stays inside the visible part of an offset app', () => {
   env.globals.getComputedStyle = () => ({ overflowX: 'hidden', borderTopLeftRadius: '40px' });
   vm.runInNewContext(source('layers.js'), env.globals);
   const manager = env.window[Symbol.for('g3-ui.layers')];
-  manager.present('sheet', true, 0, 0);
+  manager.present('sheet', true, 0);
   assert.equal(el.hasAttribute('data-g3-confined'), true);
   assert.deepEqual(properties, { '--g3-layer-top': '176px', '--g3-layer-left': '320px', '--g3-layer-width': '390px', '--g3-layer-height': '724px', '--g3-layer-radius': '0px' });
   // A visual viewport (pinch zoom, a docked keyboard) narrows it further.
   env.window.visualViewport = Object.assign(new Target(), { offsetLeft: 0, offsetTop: 100, width: 1440, height: 500 });
   manager.remove('sheet');
-  manager.present('sheet', true, 0, 0);
+  manager.present('sheet', true, 0);
   assert.equal(properties['--g3-layer-top'], '176px');
   assert.equal(properties['--g3-layer-height'], '424px');
   env.window.visualViewport.offsetTop = 300;
