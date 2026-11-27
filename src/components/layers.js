@@ -1,5 +1,7 @@
-// Shared top-layer ordering. All blocking surfaces follow presentation order;
-// nonblocking toasts remain above them, including toasts already showing.
+// Shared top-layer ordering. Every surface, toasts included, follows
+// presentation order: a toast shown over an open sheet stays above it, and a
+// sheet opened while a toast is showing covers the toast, as a Material
+// bottom sheet covers a snackbar.
 //
 // The top layer escapes every ancestor, including an AppWrapper that does not
 // fill the window (a device preview, an embedded app). While such a layer is
@@ -89,35 +91,27 @@ if (!window[layerKey]) {
         entry.tracking = null;
     };
     window[layerKey] = {
-        present(id, open, delay, priority) {
+        present(id, open, delay) {
             const el = document.getElementById(id);
             if (!el) { window[layerKey].remove(id); return; }
             let entry = entries.get(id);
             if (!entry || entry.el !== el) {
                 if (entry) { clearTimeout(entry.timer); untrack(entry); }
-                entry = { el, open: false, priority, timer: 0, tracking: null };
+                entry = { el, open: false, timer: 0, tracking: null };
                 entries.set(id, entry);
             }
             clearTimeout(entry.timer);
             const wasOpen = entry.open;
             entry.open = open;
-            entry.priority = priority;
             if (typeof el.showPopover !== 'function') { el.removeAttribute('popover'); return; }
             if (open) {
                 confine(entry);
                 track(entry);
                 if (!wasOpen && el.matches(':popover-open')) el.hidePopover();
                 if (!el.matches(':popover-open')) el.showPopover();
-                const focused = document.activeElement;
-                // Re-present higher-priority surfaces after the newly opened
-                // surface. Reopening ordinary overlays also advances them.
                 for (const [otherId, other] of entries) {
-                    if (!other.el.isConnected) { clearTimeout(other.timer); untrack(other); entries.delete(otherId); continue; }
-                    if (other.open && other.priority > priority && other.el.matches(':popover-open')) {
-                        other.el.hidePopover(); other.el.showPopover();
-                    }
+                    if (!other.el.isConnected) { clearTimeout(other.timer); untrack(other); entries.delete(otherId); }
                 }
-                if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
             } else if (el.matches(':popover-open')) {
                 entry.timer = setTimeout(() => {
                     if (!entry.open && el.isConnected && el.matches(':popover-open')) el.hidePopover();

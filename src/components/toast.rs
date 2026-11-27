@@ -1,6 +1,6 @@
 //! Brief, non-blocking messages.
 use super::Color;
-use super::overlay::use_top_layer_with_priority;
+use super::overlay::use_top_layer;
 use crate::state::{use_element_id, use_synced_signal};
 use crate::theme::{ComponentMode, classes, merge_classes, use_component_mode, use_strings};
 use dioxus::prelude::*;
@@ -109,7 +109,7 @@ pub fn Toast(
     let urgent = matches!(color, Color::Danger | Color::Warning);
     let is_open = open();
     let layer_id = use_element_id("toast-layer", None);
-    use_top_layer_with_priority(open.into(), layer_id.clone(), Duration::from_millis(250), 1);
+    use_top_layer(open.into(), layer_id.clone(), Duration::from_millis(250));
     let lifetime_prop = use_synced_signal(lifetime);
     let open_prop = use_synced_signal(open);
 

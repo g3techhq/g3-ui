@@ -30,21 +30,12 @@ pub(crate) fn js_string(text: &str) -> String {
 /// The wrapper remains open for `exit_delay` so its children can finish their
 /// exit animations before the browser hides it.
 pub(crate) fn use_top_layer(open: ReadSignal<bool>, id: String, exit_delay: Duration) {
-    use_top_layer_with_priority(open, id, exit_delay, 0);
-}
-
-pub(crate) fn use_top_layer_with_priority(
-    open: ReadSignal<bool>,
-    id: String,
-    exit_delay: Duration,
-    priority: u8,
-) {
-    let config = use_synced_signal((open, id, exit_delay, priority));
+    let config = use_synced_signal((open, id, exit_delay));
     use_effect(move || {
-        let (open, id, exit_delay, priority) = config();
+        let (open, id, exit_delay) = config();
         let is_open = open();
         let script = format!(
-            "{}\nwindow[Symbol.for('g3-ui.layers')].present({id}, {is_open}, {delay}, {priority});",
+            "{}\nwindow[Symbol.for('g3-ui.layers')].present({id}, {is_open}, {delay});",
             include_str!("layers.js"),
             id = js_string(&id),
             is_open = is_open,
