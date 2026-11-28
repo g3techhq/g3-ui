@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-dioxus = { version = "=0.8.0-alpha.3", features = ["web"] }
-dioxus-code = { version = "=0.2.0-alpha.3", features = ["runtime", "lang-toml"] }
+dioxus = { version = "=0.8.0-alpha.4", features = ["web"] }
+dioxus-code = { version = "=0.2.0-alpha.4", features = ["runtime", "lang-toml"] }
 dioxus-icons = "=0.2.0-alpha.3"
 # Shown in the Charts guide. Built on g3-ui, so the patch below points its
 # g3-ui at this checkout.
@@ -14,7 +14,7 @@ g3-charts = "0.1"
 g3-route-transitions = "0.6"
 g3-ui = { path = "..", features = ["playground", "transitions"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
-manganis = "=0.8.0-alpha.3"
+manganis = "=0.8.0-alpha.4"
 
 [build-dependencies]
 pulldown-cmark = { version = "0.13", default-features = false }
