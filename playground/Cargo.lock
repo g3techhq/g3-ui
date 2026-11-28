@@ -871,11 +871,13 @@ dependencies = [
 
 [[package]]
 name = "dioxus-icons"
-version = "0.2.0-alpha.3"
-source = "git+https://github.com/Gateway3B/dioxus-icons?branch=main#a83c194f7c8556f28bfaa0951602fbe993ddf020"
+version = "0.2.0-alpha.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4fc5a614f993ae70ab5d3f0475ed9a9a559f05c703c7cb396d1f8a2b5ee6ac0"
 dependencies = [
- "dioxus",
+ "dioxus-core",
  "dioxus-signals",
+ "dioxus-vdom",
  "dioxus-vdom-template",
  "lazy-js-bundle",
 ]
@@ -954,17 +956,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dioxus-sdk-time"
-version = "0.8.0-alpha.3"
-source = "git+https://github.com/Gateway3B/sdk?branch=main#ac6c7ada1a46722c7e47e474a892e1ff1dac7d22"
-dependencies = [
- "dioxus",
- "futures",
- "gloo-timers 0.3.0",
- "tokio",
-]
-
-[[package]]
 name = "dioxus-signals"
 version = "0.8.0-alpha.4"
 source = "git+https://github.com/Gateway3B/dioxus?branch=main#b32d250ac9d4ad6964d511daa1c0c2b7a529e5ec"
@@ -999,6 +990,19 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.118",
+]
+
+[[package]]
+name = "dioxus-timers"
+version = "0.8.0-alpha.4"
+source = "git+https://github.com/Gateway3B/dioxus?branch=main#b32d250ac9d4ad6964d511daa1c0c2b7a529e5ec"
+dependencies = [
+ "dioxus-hooks",
+ "dioxus-signals",
+ "dioxus-vdom",
+ "futures",
+ "gloo-timers 0.4.0",
+ "tokio",
 ]
 
 [[package]]
@@ -1327,7 +1331,7 @@ dependencies = [
  "chrono",
  "dioxus",
  "dioxus-icons",
- "dioxus-sdk-time",
+ "dioxus-timers",
  "g3-route-transitions",
  "js-sys",
  "manganis",
