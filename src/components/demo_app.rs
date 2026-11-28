@@ -170,7 +170,7 @@ fn TodayScreen(when: Signal<usize>) -> Element {
             on_refresh: move |_| {
                 refreshing.set(true);
                 spawn(async move {
-                    dioxus_sdk_time::sleep(std::time::Duration::from_millis(900)).await;
+                    dioxus_timers::sleep(std::time::Duration::from_millis(900)).await;
                     refreshing.set(false);
                     toaster.show("Scores up to date");
                 });

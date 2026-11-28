@@ -132,7 +132,7 @@ pub fn Toast(
                 let tick = Duration::from_millis(100);
                 let mut elapsed = Duration::ZERO;
                 while elapsed < lifetime {
-                    dioxus_sdk_time::sleep(tick).await;
+                    dioxus_timers::sleep(tick).await;
                     if *generation.peek() != current || !*open.peek() {
                         return;
                     }

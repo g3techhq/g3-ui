@@ -205,7 +205,7 @@ fn use_text_events(
                 *g
             });
             spawn(async move {
-                dioxus_sdk_time::sleep(Duration::from_millis(delay)).await;
+                dioxus_timers::sleep(Duration::from_millis(delay)).await;
                 if *generation.peek() == current
                     && settings.peek().0 == value
                     && *value.peek() == next

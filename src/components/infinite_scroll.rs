@@ -142,7 +142,7 @@ fn InfiniteScrollPlaygroundDemo() -> Element {
     let on_load = move |_| {
         loading.set(true);
         spawn(async move {
-            dioxus_sdk_time::sleep(std::time::Duration::from_millis(600)).await;
+            dioxus_timers::sleep(std::time::Duration::from_millis(600)).await;
             count += 12;
             loading.set(false);
         });

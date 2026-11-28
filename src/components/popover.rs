@@ -113,7 +113,7 @@ pub(crate) fn PopoverFrame(
                 backdrop_present.set(true);
             } else if backdrop_present() {
                 spawn(async move {
-                    dioxus_sdk_time::sleep(std::time::Duration::from_millis(300)).await;
+                    dioxus_timers::sleep(std::time::Duration::from_millis(300)).await;
                     if !open() {
                         backdrop_present.set(false);
                     }

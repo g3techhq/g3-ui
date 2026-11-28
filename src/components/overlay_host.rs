@@ -518,7 +518,7 @@ fn finish<O: 'static, R: 'static>(mut queue: Signal<Vec<Entry<O, R>>>, id: u64, 
         responder.send(answer);
     }
     spawn(async move {
-        dioxus_sdk_time::sleep(EXIT_DELAY).await;
+        dioxus_timers::sleep(EXIT_DELAY).await;
         queue.write().retain(|entry| entry.id != id);
     });
 }

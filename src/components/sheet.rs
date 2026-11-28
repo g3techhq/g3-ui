@@ -157,7 +157,7 @@ pub(crate) fn SheetFrame(
             backdrop_present.set(true);
         } else if backdrop_present() {
             spawn(async move {
-                dioxus_sdk_time::sleep(BACKDROP_EXIT_DELAY).await;
+                dioxus_timers::sleep(BACKDROP_EXIT_DELAY).await;
                 if !open() || !has_backdrop_signal() {
                     backdrop_present.set(false);
                 }

@@ -135,7 +135,7 @@ fn RefresherPlaygroundDemo() -> Element {
                     on_refresh: move |_| {
                         refreshing.set(true);
                         spawn(async move {
-                            dioxus_sdk_time::sleep(std::time::Duration::from_millis(1200)).await;
+                            dioxus_timers::sleep(std::time::Duration::from_millis(1200)).await;
                             count += 1;
                             refreshing.set(false);
                         });

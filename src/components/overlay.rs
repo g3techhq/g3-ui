@@ -73,7 +73,7 @@ pub(crate) fn use_presence(open: Signal<bool>, linger: Duration) -> bool {
             } else if *lingering.peek() {
                 let generation = generation.clone();
                 spawn(async move {
-                    dioxus_sdk_time::sleep(linger).await;
+                    dioxus_timers::sleep(linger).await;
                     if generation.get() == current {
                         lingering.set(false);
                     }

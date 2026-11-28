@@ -192,7 +192,7 @@ fn ContentPlaygroundDemo() -> Element {
                     on_refresh: pull().then(|| EventHandler::new(move |_| {
                         refreshing.set(true);
                         spawn(async move {
-                            dioxus_sdk_time::sleep(std::time::Duration::from_millis(1000)).await;
+                            dioxus_timers::sleep(std::time::Duration::from_millis(1000)).await;
                             refreshing.set(false);
                         });
                     })),

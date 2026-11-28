@@ -23,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Timers come from `dioxus-timers` 0.8.0-alpha.4, which replaced `dioxus-sdk-time` when it moved into the Dioxus repository. Apps patch it from the Gateway3B/dioxus fork with the other Dioxus crates and no longer need a `dioxus-sdk-time` patch to the Gateway3B/sdk fork.
+- Icons come from `dioxus-icons` 0.2.0-alpha.4 on crates.io instead of the Gateway3B/dioxus-icons fork. Its dependencies `dioxus-core` and `dioxus-vdom` are patched from the Gateway3B/dioxus fork like the other Dioxus crates.
 - Pinching no longer zooms the whole app. Web views on Android and iOS magnified the entire interface, headers and toolbars included, on a two-finger spread; the page root and the app shell now set `touch-action: pan-x pan-y`, which keeps scrolling and drops pinch zoom. A surface that should zoom handles the gesture itself, and an app that wants page zoom back sets `touch-action` on `html` (the rule has zero specificity).
 - No scrollbars anywhere by default: wide shells no longer draw the thin content scrollbar (added in 0.4.0), and a sticky-header `Table` scrolls without one. The content still scrolls with the wheel, touch and keyboard.
 - An expanded navigation rail shows an item's badge at the trailing end of its row, as a Material navigation drawer does, instead of on the icon's corner where it covered the label.
