@@ -8,6 +8,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe
+  of that action will say. The swipe script shows it as a bottom toast the
+  moment the swipe commits, instead of after the bridge round trip to Rust
+  (60–110 ms on Android's native renderer); the app's own toast replaces it in
+  the frame it opens, and a stand-in nothing replaces leaves within a second.
+
 - `showreel/` regenerates "The G3 Stack": one floating device morphs through portrait phone, landscape phone, tablet and a larger tablet-style desktop, with 60 fps real UI recordings and generated music. Matching Blender morph targets and GPU screen mapping keep the surface flat; uniform crops prevent stretched text during size changes. The export explicitly writes square pixels and a 16:9 display ratio, and checks the finished MP4 in a browser. The 68-second sequence shows Library header/body slides, a landscape navigation rail, and the chart gallery's segmented toolbar and circular theme reveals. Includes capture provenance and regeneration instructions.
 - `NativeHead` builds the head of a desktop or mobile app's first page, for Dioxus's `Config::with_custom_head`. Static-head stylesheets only reach a web build, so on desktop and mobile every stylesheet arrived with the first render and the app painted unstyled for a moment, longest on a slow phone. `NativeHead` links `UI_CSS`, the route-transition stylesheet with `transitions`, and the app's own stylesheets (`stylesheet`) and inline CSS (`style`) in the page's head, which blocks first paint until they load. With `theme` it also paints that theme's page background and text color until the `AppWrapper` mounts, so a dark app does not open on a white page.
 - `Select` can be `searchable`: a search field tops the list and narrows it as you type (every word, anywhere in the label, description or `keywords`), typing on the closed field opens it with the search begun, and Enter picks the first match. With `on_typed`, what was typed is offered as a choice of its own when no option has that label, for lists that also take new entries. `SelectOption::indent` nests an option under its parent and `SelectOption::keywords` adds text a search matches. New `Strings`: `no_matches`, `use_typed`.

@@ -60,6 +60,50 @@ const output = path.join(__dirname, '../target/swipe-browser-tests');
           for (let y = 480; y >= 180; y -= 20) await touch('touchMove', 180, y);
           await touch('touchEnd');
           assert.ok(await page.locator('.g3-content-scroll').evaluate((element) => element.scrollTop) > 0, 'vertical intent stays a native scroll');
+
+          // An action that names its result shows it the moment the swipe
+          // commits, and the app's own toast takes its place in one frame.
+          await page.evaluate(() => window[Symbol.for('g3-ui.swipe')]?.dispose?.());
+          await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><div class="g3-app g3-app-shell" data-g3-mode="${mode}" style="height:100vh"><div id="row-c" class="g3-swipe-item" data-has-start="true" data-has-end="false" data-start-behavior="activate"><div class="g3-swipe-actions g3-swipe-actions-start"><button class="g3-swipe-action" data-confirm="Playing next" data-confirm-class="g3-toast g3-toast-${mode} g3-toast-bottom g3-toast-success">Next</button></div><div class="g3-swipe-content"><button style="display:block;width:100%;height:180px">Card</button></div></div></div>`);
+          await page.addStyleTag({ content: stylesheet });
+          await page.evaluate(() => {
+            window.reports = [];
+            window.dioxus = { send: (report) => window.reports.push(report) };
+          });
+          await page.addScriptTag({ content: `(async () => { ${script}\n })()` });
+          const confirmSwipe = async () => {
+            await touch('touchStart');
+            for (let x = 132; x <= 300; x += 6) await touch('touchMove', x);
+            await touch('touchEnd');
+          };
+          await confirmSwipe();
+          const standIn = page.locator('[data-g3-stand-in] .g3-toast');
+          assert.equal(await standIn.textContent(), 'Playing next', 'the result shows at once');
+          assert.equal(await standIn.getAttribute('aria-hidden'), 'true', 'the app\'s toast is the one announced');
+          assert.ok((await standIn.getAttribute('class')).includes('g3-toast-success'));
+          await page.waitForFunction(() => document.querySelector('[data-g3-stand-in] .g3-toast')?.dataset.state === 'open');
+          assert.equal(await page.evaluate(() => window.reports.filter(([, kind]) => kind === 'activate').length), 1, 'Rust still runs the action');
+          // The app's toast, as Dioxus would insert it, inside one frame.
+          const swap = await page.evaluate((mode) => new Promise((resolve) => requestAnimationFrame(() => {
+            const layer = document.createElement('div');
+            layer.className = 'g3-overlay-layer';
+            layer.innerHTML = `<div class="g3-toast g3-toast-${mode} g3-toast-bottom g3-toast-success" role="status" data-state="open"><div class="g3-toast-message">Playing next</div></div>`;
+            document.querySelector('.g3-app').append(layer);
+            queueMicrotask(() => resolve({
+              standIns: document.querySelectorAll('[data-g3-stand-in]').length,
+              transition: layer.firstElementChild.style.transition,
+            }));
+          })), mode);
+          assert.equal(swap.standIns, 0, 'the stand-in leaves before the app\'s toast is painted');
+          assert.equal(swap.transition, 'none', 'the app\'s toast appears in place instead of entering again');
+          await page.waitForFunction(() => !document.querySelector('.g3-overlay-layer:not([data-g3-stand-in]) .g3-toast').style.transition);
+          // With no toast from the app, the stand-in does not stay.
+          await page.waitForTimeout(450);
+          await page.evaluate(() => document.querySelectorAll('.g3-overlay-layer').forEach((layer) => layer.remove()));
+          await confirmSwipe();
+          assert.equal(await page.locator('[data-g3-stand-in]').count(), 1);
+          await page.waitForFunction(() => !document.querySelector('[data-g3-stand-in]'), null, { timeout: 2000 });
+
           await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><div class="g3-app g3-app-shell" data-g3-mode="${mode}" style="height:100vh"><div class="g3-content-scroll" style="height:100%;overflow:auto"><div class="g3-refresher" id="refresh" data-refreshing="true"><div class="g3-refresher-indicator"><span class="g3-refresher-spinner"></span><span id="refresh-label">Pull</span></div><div class="g3-refresher-content"><p>Feed</p><div style="height:1500px"></div></div></div></div></div>`);
           await page.addStyleTag({ content: stylesheet });
           await page.evaluate(() => {
@@ -83,7 +127,7 @@ const output = path.join(__dirname, '../target/swipe-browser-tests');
           await page.locator('#refresh').evaluate((node) => { node.dataset.refreshing = 'false'; });
           await page.waitForFunction(() => document.getElementById('refresh').dataset.state === 'idle');
           assert.deepEqual(errors, []);
-          console.log(`PASS ${mode} ${width}: trusted swipe, rapid tap, cancellation, native scroll, quiet background refresh, explicit pull`);
+          console.log(`PASS ${mode} ${width}: trusted swipe, rapid tap, cancellation, native scroll, confirmation ahead of Rust, quiet background refresh, explicit pull`);
         } finally { await context.close(); }
       }
     }

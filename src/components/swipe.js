@@ -54,7 +54,86 @@ const edgeFor = (row, raw, dir = direction(row)) => {
         const actions = row.querySelector(`:scope > .g3-swipe-actions-${side}`);
         width = Math.max(actions?.getBoundingClientRect().width || REVEAL_WIDTH, 1);
     }
-    return { behavior, width };
+    return { behavior, width, side };
+};
+
+// An activate swipe's result is drawn by the app, in Rust, a bridge round trip
+// away on native renderers. An action that names it (`data-confirm`, with the
+// toast's classes in `data-confirm-class`) gets a stand-in toast at once. The
+// app's own toast replaces it in the frame it opens: the observer runs before
+// that frame paints, and the real toast skips its entrance so nothing moves.
+// A stand-in nothing replaces leaves after CONFIRM_WAIT_MS.
+const CONFIRM_WAIT_MS = 900;
+const CONFIRM_LEAVE_MS = 250;
+let standIn = null;
+
+const dropStandIn = (instant) => {
+    const current = standIn;
+    if (!current) return;
+    standIn = null;
+    current.observer.disconnect();
+    clearTimeout(current.timer);
+    if (instant) {
+        current.layer.remove();
+        return;
+    }
+    current.toast.dataset.state = "closed";
+    setTimeout(() => current.layer.remove(), CONFIRM_LEAVE_MS);
+};
+
+const nextFrame = (work) => {
+    // A hidden page runs no frames; a timer still does the work.
+    const timer = setTimeout(work, 50);
+    requestAnimationFrame(() => {
+        clearTimeout(timer);
+        work();
+    });
+};
+
+// The app's toast opened: show it as it already is, and drop the stand-in.
+const adopt = (real) => {
+    real.style.transition = "none";
+    dropStandIn(true);
+    nextFrame(() => nextFrame(() => real.style.removeProperty("transition")));
+};
+
+const confirmAhead = (row, side) => {
+    const action = row.querySelector(`:scope > .g3-swipe-actions-${side} .g3-swipe-action[data-confirm]`);
+    if (!action) return;
+    dropStandIn(true);
+    const app = row.closest(".g3-app") ?? document.body;
+    const earlier = new Set(app.querySelectorAll(".g3-toast"));
+
+    const layer = document.createElement("div");
+    layer.className = "g3-overlay-layer";
+    layer.popover = "manual";
+    layer.dataset.g3StandIn = "true";
+    const toast = document.createElement("div");
+    toast.className = action.dataset.confirmClass || "g3-toast g3-toast-bottom g3-toast-neutral";
+    toast.dataset.state = "closed";
+    toast.setAttribute("aria-hidden", "true");
+    const dot = document.createElement("span");
+    dot.className = "g3-toast-indicator";
+    const message = document.createElement("div");
+    message.className = "g3-toast-message";
+    message.textContent = action.dataset.confirm;
+    toast.append(dot, message);
+    layer.append(toast);
+    // Last child of the app, so the app's own toast-position rules apply.
+    app.append(layer);
+    try { layer.showPopover(); } catch (error) {}
+
+    const isReal = (element) => element.dataset.state === "open"
+        && !earlier.has(element) && !element.closest("[data-g3-stand-in]");
+    const observer = new MutationObserver(() => {
+        const real = [...app.querySelectorAll(".g3-toast")].find(isReal);
+        if (real) adopt(real);
+    });
+    observer.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-state"] });
+    standIn = { layer, toast, observer, timer: setTimeout(() => dropStandIn(false), CONFIRM_WAIT_MS) };
+    nextFrame(() => {
+        if (standIn?.toast === toast) toast.dataset.state = "open";
+    });
 };
 
 // Where the row sits for a raw drag distance toward `edge`.
@@ -233,7 +312,10 @@ const release = (event) => {
         return rest(row, Math.abs(offset) > edge.width / 2 ? Math.sign(offset) * edge.width : 0, geometry);
     }
     if (edge.behavior === "activate") {
-        if (committed) send(row, "activate", offset, edge, true, geometry.dir);
+        if (committed) {
+            confirmAhead(row, edge.side);
+            send(row, "activate", offset, edge, true, geometry.dir);
+        }
         return rest(row, 0, geometry);
     }
     if (!committed) return rest(row, 0, geometry);
@@ -328,6 +410,7 @@ window[key] = {
         document.removeEventListener("pointercancel", onPointerCancel);
         document.removeEventListener("click", onClick, true);
         document.removeEventListener("contextmenu", onContextMenu);
+        dropStandIn(true);
         released();
     },
 };

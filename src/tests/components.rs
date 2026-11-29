@@ -589,3 +589,46 @@ fn accessibility_names_and_states_hold() {
     assert_eq!(html.matches("role=\"listitem\"").count(), 1);
     assert!(element_with_class(&html, "g3-swipe-item").contains("role=\"listitem\""));
 }
+
+/// An action can name its result for the swipe script to show at once, as
+/// the toast the app will show: same mode, bottom, in the color asked for.
+#[test]
+fn swipe_action_names_its_confirmation() {
+    fn app() -> Element {
+        rsx! {
+            SwipeItem {
+                start_behavior: SwipeBehavior::Activate,
+                start_actions: rsx! {
+                    SwipeAction {
+                        color: Color::Accent,
+                        confirm: "Playing next",
+                        confirm_color: Color::Success,
+                        "Next"
+                    }
+                },
+                end_actions: rsx! { SwipeAction { "Save" } },
+                Item { label: "Row" }
+            }
+        }
+    }
+    let html = render(app);
+    let actions: Vec<&str> = html
+        .match_indices("class=\"g3-swipe-action ")
+        .map(|(at, _)| &html[at..])
+        .collect();
+    let next = actions
+        .iter()
+        .find(|a| a.contains("Next"))
+        .expect("the start action");
+    let tag = &next[..next.find('>').unwrap()];
+    assert!(tag.contains("data-confirm=\"Playing next\""));
+    assert!(tag.contains("g3-toast g3-toast-"));
+    assert!(tag.contains("g3-toast-bottom"));
+    assert!(tag.contains("g3-toast-success"));
+    // An action without one carries neither attribute.
+    let save = actions
+        .iter()
+        .find(|a| a[..a.find('>').unwrap()].contains("g3-swipe-action-neutral"))
+        .expect("the end action");
+    assert!(!save[..save.find('>').unwrap()].contains("data-confirm"));
+}

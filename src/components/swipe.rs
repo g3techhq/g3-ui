@@ -3,7 +3,7 @@ use super::Color;
 use super::gesture::{Gesture, GestureScript, gesture_command, use_gesture};
 use super::list::{InList, InSwipeRow};
 use crate::state::use_element_id;
-use crate::theme::{classes, merge_classes, use_strings};
+use crate::theme::{classes, merge_classes, use_component_mode, use_strings};
 use dioxus::prelude::*;
 
 /// Which edge of a row a swipe uncovers.
@@ -106,12 +106,28 @@ fn side_of(offset: f64) -> Option<SwipeSide> {
 }
 
 /// A button uncovered by swiping a [`SwipeItem`].
+///
+/// An action an [`SwipeBehavior::Activate`] swipe runs can name its result
+/// with `confirm`. The page then shows it as a toast the moment the swipe
+/// commits, without waiting for Rust: on native renderers the app's own toast
+/// is a bridge round trip later (60–110 ms measured on Android). When the
+/// app's toast appears it takes the stand-in's place in the same frame, so
+/// show one with the same text and color for the swap to be invisible; a
+/// stand-in that no toast replaces leaves within a second. The stand-in is
+/// hidden from assistive technology, which hears the app's toast.
 #[component]
 pub fn SwipeAction(
     /// Color. Defaults to [`Color::Neutral`].
     color: Option<Color>,
     /// Accessible name, for icon-only actions.
     aria_label: Option<String>,
+    /// What running this action by an activate swipe will say, shown at once
+    /// as a bottom toast, like the [`Toaster`](crate::Toaster)'s. Defaults to
+    /// none.
+    confirm: Option<String>,
+    /// The color of the `confirm` toast; match the app's own. Defaults to
+    /// [`Color::Neutral`], as a toast's is.
+    confirm_color: Option<Color>,
     /// Called when pressed.
     onclick: Option<EventHandler<MouseEvent>>,
     /// Extra classes for the action.
@@ -122,12 +138,28 @@ pub fn SwipeAction(
         "g3-swipe-action-{}",
         color.unwrap_or(Color::Neutral).as_str()
     );
+    let mode = use_component_mode(None);
+    // The stand-in toast's classes, as `Toast` gives a bottom toast in this mode.
+    let confirm_class = confirm.as_ref().map(|_| {
+        let color = format!(
+            "g3-toast-{}",
+            confirm_color.unwrap_or(Color::Neutral).as_str()
+        );
+        classes([
+            "g3-toast",
+            mode.pick("g3-toast-ios", "g3-toast-md"),
+            "g3-toast-bottom",
+            &color,
+        ])
+    });
 
     rsx! {
         button {
             class: merge_classes(classes(["g3-swipe-action", &color_cls]), class.as_deref()),
             r#type: "button",
             aria_label,
+            "data-confirm": confirm,
+            "data-confirm-class": confirm_class,
             onclick: move |event| {
                 if let Some(onclick) = onclick {
                     onclick.call(event);

@@ -477,8 +477,15 @@ fn ActivityScreen() -> Element {
                         start_behavior: swipes.start(),
                         end_behavior: swipes.end(),
                         start_actions: match swipes {
+                            // Named, so the swipe shows "Archived" before Rust
+                            // hears of it; the toast below takes its place.
                             Swipes::ArchiveOrDelete => rsx! {
-                                SwipeAction { color: Color::Success, "Archive" }
+                                SwipeAction {
+                                    color: Color::Success,
+                                    confirm: "Archived",
+                                    confirm_color: Color::Success,
+                                    "Archive"
+                                }
                             },
                             Swipes::RevealBoth => rsx! {
                                 SwipeAction {
