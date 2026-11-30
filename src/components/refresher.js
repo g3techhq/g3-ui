@@ -99,6 +99,20 @@ if (root) {
         }
     };
     const cancel = () => { dragging = false; engaged = false; setPull(0); };
+    // Who owns a touch is settled when the finger lands, from `touch-action`;
+    // without it the browser learns of the pull only from the first
+    // `touchmove`'s preventDefault. On a phone whose page is busy just then
+    // (an Android web view with a toast up, say) that answer came too late:
+    // the browser had begun its own overscroll, made the rest of the moves
+    // uncancelable and cancelled the pointer, so the list jumped between the
+    // pull and the stretch and never pulled fully. At the top a downward drag
+    // can only be the pull, so the refresher says so in advance. Scrolling
+    // down (the finger moving up) and sideways stay the browser's.
+    const claim = (top) => {
+        const value = top ? "pan-x pan-down" : "";
+        if (root.style.touchAction !== value) root.style.touchAction = value;
+    };
+    claim(atTop());
     // A pull starts on the refresher but may end anywhere: moves and releases
     // are heard on the window, so dragging past the refresher (or out of the
     // window) still lets go instead of leaving the indicator stuck.
@@ -119,8 +133,12 @@ if (root) {
     root.addEventListener("touchmove", (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false, signal: listeners.signal });
     root.addEventListener("touchend", (e) => e.touches.length ? cancel() : up(), opts);
     root.addEventListener("touchcancel", cancel, opts);
+    document.addEventListener("scroll", (e) => {
+        const target = e.target;
+        if (target instanceof Element && target !== root && target.contains(root) && alive()) claim(target.scrollTop <= 0);
+    }, { capture: true, passive: true, signal: listeners.signal });
     try { await dioxus.recv(); } finally {
         listeners.abort(); clearTimeout(settleTimer);
-        if (root.g3RefreshSession === owner) { cancel(); if (label) label.textContent = TEXT.pull; delete root.g3RefreshSession; }
+        if (root.g3RefreshSession === owner) { cancel(); claim(false); if (label) label.textContent = TEXT.pull; delete root.g3RefreshSession; }
     }
 }

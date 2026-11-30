@@ -5555,10 +5555,11 @@ button.g3-chip,
     /* Fill the scroll area, so a pull can start below short content. */
     min-height: 100%;
     overscroll-behavior-y: contain;
-    /* `touch-action` is intentionally left at its default so normal vertical
-       scrolling works. The drag script cancels the scroll via a non-passive
-       `touchmove` `preventDefault()` only once a downward pull engages at the
-       top, so the pull follows the finger instead of the page scrolling. */
+    /* `touch-action` is left at its default so normal vertical scrolling
+       works. At the top of the scroll area the drag script narrows it to
+       `pan-x pan-down`, so a downward drag is the pull's before it starts,
+       and its non-passive `touchmove` `preventDefault()` keeps the pull
+       following the finger. */
 }
 
 .g3-refresher-indicator {

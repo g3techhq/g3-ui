@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `Refresher` claims a downward drag at the top of its scroll area before the
+  finger lands (`touch-action: pan-x pan-down`, only while at the top). It
+  used to learn of the pull from the first `touchmove`, and on an Android web
+  view whose page was busy at that moment (with a toast showing, for one) the
+  browser had already begun its own overscroll and cancelled the pointer: the
+  list jumped between the pull and the stretch and could not be pulled fully.
+
 ### Added
 
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe
