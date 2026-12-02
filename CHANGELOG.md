@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   view whose page was busy at that moment (with a toast showing, for one) the
   browser had already begun its own overscroll and cancelled the pointer: the
   list jumped between the pull and the stretch and could not be pulled fully.
+- A sheet popover asks the stylesheet's container query whether it is laid
+  out as a bottom sheet, instead of measuring the app against 48rem itself.
+  With the system text size raised (an Android web view's text zoom) the two
+  disagreed, and a panel laid out as a dropdown but placed as a sheet opened
+  below the bottom of the window.
 
 ### Added
 

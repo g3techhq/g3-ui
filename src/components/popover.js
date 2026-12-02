@@ -2,6 +2,26 @@ const el = document.getElementById(__ID__);
 if (el) {
     const base = __PLACEMENT__;
     let cap = null;
+    // Whether the stylesheet lays a sheet popover out as a bottom sheet in
+    // an app this wide. Its container query decides, so ask it with a probe
+    // rather than measuring again: with the system text size raised (an
+    // Android WebView's text zoom) the root font grows but the query's
+    // 48rem does not, and a panel laid out as a dropdown but placed as a
+    // sheet opened below the bottom of the window.
+    let probed = null;
+    const sheetIsCompact = (app, width, rem) => {
+        if (!app) return width < 48 * rem;
+        if (probed && probed.width === width) return probed.compact;
+        const probe = document.createElement("div");
+        probe.className = "g3-popover-sheet";
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.visibility = "hidden";
+        app.appendChild(probe);
+        const compact = getComputedStyle(probe).position === "fixed";
+        probe.remove();
+        probed = { width, compact };
+        return compact;
+    };
     const fit = (event) => {
     el.setAttribute("data-placement", base);
     const anchor = el.closest(".g3-popover-anchor");
@@ -12,7 +32,7 @@ if (el) {
     // that a scroll pane or transformed route cannot clip it.
     const sheet = el.classList.contains("g3-popover-sheet");
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const compactSheet = sheet && appBox.right - appBox.left < 48 * rem;
+    const compactSheet = sheet && sheetIsCompact(app, appBox.right - appBox.left, rem);
     if (sheet) el.dataset.g3SheetLayout = compactSheet ? "sheet" : "popover";
     el.toggleAttribute("data-g3-fixed-position", !compactSheet);
     if (anchor && !compactSheet) {
