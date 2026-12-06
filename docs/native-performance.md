@@ -91,6 +91,8 @@ ms. Not the interesting machine.
 
 ### On screen, Galaxy Tab A (SM-T510, Mali-G71, Android 11, 60 Hz, 1200x1920)
 
+![The gallery on the tablet, the timed list selected](media/native-gallery-tab-a.png)
+
 The gallery APK (`dx build --android --renderer native --release`, the
 hybrid `vello-gpu` renderer), measured with `smoothness.mjs`. `fps` is the
 rate while the app was drawing, `missed` the share of display refreshes
