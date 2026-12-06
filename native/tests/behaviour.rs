@@ -758,3 +758,64 @@ fn refresher_refreshes_after_a_pull_past_the_threshold() {
         );
     });
 }
+
+/// A short scroller of 40px rows that loads ten more at a time, up to 50.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn Feed() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    let mut count = use_signal(|| 5_usize);
+    let mut loading = use_signal(|| false);
+
+    rsx! {
+        div { id: "feed", style: "height: 400px; overflow-y: auto",
+            for row in 0..count() {
+                div { key: "{row}", class: "row", style: "height: 40px", "Row {row}" }
+            }
+            InfiniteScroll {
+                loading: loading(),
+                complete: count() >= 50,
+                threshold: 100,
+                on_load: move |_| {
+                    loading.set(true);
+                    spawn(async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                        count += 10;
+                        loading.set(false);
+                    });
+                },
+            }
+        }
+    }
+}
+
+/// What `infinite_scroll.js` does in a web view: pages are asked for while
+/// the end of the list is within the threshold of the view, and not past it.
+#[test]
+fn infinite_scroll_loads_as_the_end_comes_near() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount(Feed, ComponentMode::Ios, g3_ui_native::Screen::default());
+    let rows = |page: &Harness<DioxusDocument>| page.query_all(".row").len();
+
+    // Five rows do not fill the scroller: pages arrive until the end is more
+    // than the threshold below the view (400px of view, 100px of threshold).
+    settle(page, &runtime, 3000);
+    assert_eq!(rows(page), 15, "it did not stop once the view was filled");
+
+    // Scrolling near the end asks for one more page each time.
+    let mut seen = vec![rows(page)];
+    for _ in 0..12 {
+        page.wheel_at(100.0, 200.0, 0.0, -2000.0);
+        settle(page, &runtime, 1500);
+        if seen.last() != Some(&rows(page)) {
+            seen.push(rows(page));
+        }
+    }
+    assert_eq!(
+        seen,
+        [15, 25, 35, 45, 55],
+        "pages did not arrive one scroll at a time"
+    );
+}

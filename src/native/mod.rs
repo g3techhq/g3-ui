@@ -12,6 +12,8 @@ use dioxus::prelude::*;
 #[cfg(feature = "native")]
 mod focus;
 #[cfg(feature = "native")]
+mod infinite;
+#[cfg(feature = "native")]
 mod place;
 #[cfg(feature = "native")]
 mod query;
@@ -76,6 +78,47 @@ pub(crate) fn use_sheet_drag(
     #[cfg(not(feature = "native"))]
     {
         let _ = (sheet, handle, detents, dismiss, send);
+        Vec::new()
+    }
+}
+
+/// The attributes that make an element an infinite scroll sentinel
+/// (`infinite_scroll.js` in Rust), to spread into it: it reaches `margin`
+/// pixels towards the list and calls `on_load` when that comes into view and
+/// `blocked` (a page is loading, or all have) is false. `top` is whether it
+/// sits before the first item. Empty in a web view, where the script does it.
+pub(crate) fn use_infinite_scroll(
+    id: &str,
+    margin: u32,
+    top: bool,
+    blocked: ReadSignal<bool>,
+    on_load: Callback<()>,
+) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        // A sentinel that changes end is a different sentinel.
+        let made = use_hook(|| {
+            std::rc::Rc::new(std::cell::RefCell::new(None::<(bool, u32, Vec<Attribute>)>))
+        });
+        let mut made = made.borrow_mut();
+        match &*made {
+            Some((made_top, made_margin, attributes))
+                if *made_top == top && *made_margin == margin =>
+            {
+                attributes.clone()
+            }
+            _ => {
+                let attributes =
+                    infinite::attributes(dom, id.to_string(), margin, top, blocked, on_load);
+                *made = Some((top, margin, attributes.clone()));
+                attributes
+            }
+        }
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, margin, top, blocked, on_load);
         Vec::new()
     }
 }

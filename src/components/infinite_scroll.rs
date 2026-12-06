@@ -76,11 +76,20 @@ pub fn InfiniteScroll(
                 "false"
             },
         );
-    super::script::use_dom_script(Some(script), move |load: bool| {
+    super::script::use_dom_script(crate::native::web_script(|| script), move |load: bool| {
         if load && !*blocked.peek() {
             on_load.call(());
         }
     });
+    // Dioxus Native watches the sentinel with `onvisible`.
+    let load = use_callback(move |()| on_load.call(()));
+    let watch = crate::native::use_infinite_scroll(
+        &id,
+        margin,
+        edge.unwrap_or_default() == InfiniteScrollEdge::Top,
+        blocked.into(),
+        load,
+    );
 
     let class = merge_classes("g3-infinite-scroll", class.as_deref());
     if let Some(columns) = table_columns {
@@ -94,7 +103,7 @@ pub fn InfiniteScroll(
                 td { colspan: "{columns.max(1)}",
                     // A flex box centres the spinner whatever the table's
                     // cell alignment.
-                    div { class: "g3-infinite-scroll-cell",
+                    div { class: "g3-infinite-scroll-cell", ..watch,
                         if loading {
                             Spinner { size: SpinnerSize::Md }
                         }
@@ -111,6 +120,7 @@ pub fn InfiniteScroll(
             "data-loading": loading.to_string(),
             "data-complete": complete.to_string(),
             aria_busy: loading.then_some("true"),
+            ..watch,
             if loading {
                 Spinner { size: SpinnerSize::Md }
             }

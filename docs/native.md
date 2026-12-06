@@ -79,8 +79,11 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
-- **Not started:** infinite scroll (it wants `onvisible`, which Blitz is
-  getting), the other gesture scripts and the pickers below, and iOS.
+- **Infinite scroll.** The sentinel is stretched by its threshold towards
+  the list and its `onvisible`, which the Blitz fork now fires, asks for the
+  next page (`infinite_scroll.js`, `src/native/infinite.rs`).
+- **Not started:** swipe rows, reorder, horizontal strips, the rating, clock
+  and wheel pickers, system Back, the keyboard inset of sheets, and iOS.
 
 ## Comparing against Chrome
 

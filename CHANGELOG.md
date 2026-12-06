@@ -41,7 +41,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   detents or closed (`sheet.js`), a pull from the top of a page refreshes
   it (`refresher.js`), a touch swipe across `Tabs` selects the adjacent tab
   (`tabs.js`), a tooltip describes its trigger (`tooltip.js`)
-  and `Img` follows its image's `load` and `error` events (`img.js`). The
+  and `Img` follows its image's `load` and `error` events (`img.js`), and
+  `InfiniteScroll` asks for pages from `onvisible` (`infinite_scroll.js`). The
   other gestures and the pickers are not ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
