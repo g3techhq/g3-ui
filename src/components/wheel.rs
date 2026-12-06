@@ -36,17 +36,16 @@ pub(crate) fn WheelColumn(
     let current = use_synced_signal(index);
     let mut first = use_signal(|| true);
     let report_disabled = disabled_indices.clone();
+    let report = use_callback(move |reported: usize| {
+        if reported <= last && !report_disabled.contains(&reported) && reported != *current.peek() {
+            onchange.call(reported);
+        }
+    });
     let session = super::script::use_dom_script(
-        Some(WHEEL_SCRIPT.replace("__ID__", &js_string(&scroll_id))),
-        move |reported: usize| {
-            if reported <= last
-                && !report_disabled.contains(&reported)
-                && reported != *current.peek()
-            {
-                onchange.call(reported);
-            }
-        },
+        crate::native::web_script(|| WHEEL_SCRIPT.replace("__ID__", &js_string(&scroll_id))),
+        move |reported: usize| report.call(reported),
     );
+    let native_wheel = crate::native::use_wheel(&scroll_id, current.into(), report);
     // Reads `current`, so it reruns when the parent passes a new index.
     use_effect(move || {
         let index = current();
@@ -103,7 +102,11 @@ pub(crate) fn WheelColumn(
                 event.prevent_default();
                 keyboard_step(to);
             },
-            div { id: scroll_id, class: "g3-wheel-scroll", aria_hidden: "true",
+            div {
+                id: scroll_id,
+                class: "g3-wheel-scroll",
+                aria_hidden: "true",
+                ..native_wheel,
                 div { class: "g3-wheel-spacer" }
                 for (item, label) in labels.iter().enumerate() {
                     div {

@@ -48,8 +48,7 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   trigger gets `aria-haspopup`, `aria-expanded` and `aria-controls`. That is
   `popover.js` in Rust (`src/native/place.rs`).
 - **Known differences left:** a table narrower than its columns reports its
-  container's width, the picker wheel's 3D transform, and SVG shapes report
-  no client rect.
+  container's width, and SVG shapes report no client rect.
 - **Gestures.** A bottom sheet follows a drag on its handle, settles on the
   nearest detent or closes, and a tap on the handle steps through the
   detents: `sheet.js` in Rust (`src/native/sheet.rs`), the first gesture and
@@ -110,9 +109,17 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   - Images load over HTTPS on Android (rustls instead of OpenSSL).
   - A slider or checkbox pressed with a finger shows no focus ring
     (`:focus-visible`).
+- **Picker wheels.** The rows tilt away from the middle and fade, from the
+  stylesheet's scroll-driven animation (`animation-timeline: view()`) and 3D
+  transforms, which the engine now runs. A flick or drag comes to rest on a
+  row: the engine follows `scroll-snap-type` and `scroll-snap-align`, gliding
+  from the finger's speed onto the row nearest where the fling would have
+  stopped. A column opens on its value, scrolls to a value the app sets, and
+  reports the row it settles on, skipping disabled rows (`wheel.js`,
+  `src/native/wheel.rs`). Dragging a column with a mouse, as the script lets
+  a desktop browser do, is not ported.
 - **Not started:** swipe rows, reorder, horizontal strips, the rating and
-  clock pickers, the wheel picker's tilt (Blitz has no scroll-driven
-  animations or 3D transforms yet: the wheels work, flat), and iOS.
+  clock pickers, and iOS.
 
 ## Smoothness
 
@@ -175,8 +182,9 @@ would be too slow (see `AGENTS.md`).
 | `tooltip.js` | 32 | Tooltips on their anchor |
 | `responsive.js` | 18 | Reports the app shell's width |
 
-Order of work: the ones every page uses (`responsive`, `layers`, `focus` and
-`popover` are done; `tooltip` is next), then gestures, then the pickers.
+Order of work: the ones every page uses (`responsive`, `layers`, `focus`,
+`popover` and `tooltip` are done), then gestures, then the pickers (`wheel`
+is done).
 
 A gesture script becomes pointer listeners in Rust, spread into the element
 only on native (`native::listener`): there a handler per pointer move costs

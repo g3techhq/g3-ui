@@ -42,8 +42,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it (`refresher.js`), a touch swipe across `Tabs` selects the adjacent tab
   (`tabs.js`), a tooltip describes its trigger (`tooltip.js`)
   and `Img` follows its image's `load` and `error` events (`img.js`), and
-  `InfiniteScroll` asks for pages from `onvisible` (`infinite_scroll.js`). The
-  other gestures and the pickers are not ported yet. The feature
+  `InfiniteScroll` asks for pages from `onvisible` (`infinite_scroll.js`).
+  Picker wheels open on their value, follow a value the app sets, and report
+  the row a flick settles on (`wheel.js`); the engine snaps and tilts the
+  rows from the stylesheet. The other gestures and the clock and rating
+  pickers are not ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe

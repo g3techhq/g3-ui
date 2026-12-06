@@ -23,6 +23,8 @@ mod refresher;
 mod sheet;
 #[cfg(feature = "native")]
 mod tabs;
+#[cfg(feature = "native")]
+mod wheel;
 
 /// How often an open overlay is placed again, in case what it is placed
 /// against has moved: once a frame.
@@ -176,6 +178,49 @@ pub(crate) fn use_tabs_swipe(root_id: &str) -> Vec<Attribute> {
     #[cfg(not(feature = "native"))]
     {
         let _ = root_id;
+        Vec::new()
+    }
+}
+
+/// A picker wheel column on Dioxus Native (`wheel.js` in Rust): scrolls the
+/// column whose scroller has element id `scroll_id` to `index` (at once the
+/// first time, smoothly after), and returns the listener to spread into that
+/// scroller, which calls `report` with the row a scroll comes to rest on. The
+/// engine snaps the rows itself. Empty in a web view, where the script does it.
+pub(crate) fn use_wheel(
+    scroll_id: &str,
+    index: ReadSignal<usize>,
+    report: Callback<usize>,
+) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        let id = scroll_id.to_string();
+        let mut placed = use_signal(|| false);
+        let effect_id = id.clone();
+        use_effect(move || {
+            let index = index();
+            if !dom.is_ready() {
+                return;
+            }
+            let smooth = *placed.peek();
+            let id = effect_id.clone();
+            // The rows are laid out over the next frames the first time.
+            spawn(async move {
+                for wait in [0, 16, 50, 120, 250] {
+                    dioxus_timers::sleep(std::time::Duration::from_millis(wait)).await;
+                    if wheel::scroll_to(dom, &id, index, smooth) {
+                        placed.set(true);
+                        return;
+                    }
+                }
+            });
+        });
+        use_hook(|| vec![wheel::settle_listener(dom, id, report)])
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (scroll_id, index, report);
         Vec::new()
     }
 }
