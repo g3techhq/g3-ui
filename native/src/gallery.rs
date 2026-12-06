@@ -46,6 +46,7 @@ pub fn Gallery() -> Element {
                     button {
                         key: "{name}",
                         class: "native-gallery-link",
+                        "data-page": "{name}",
                         "aria-current": if index == selected() { "page" },
                         onclick: move |_| selected.set(index),
                         "{name}"

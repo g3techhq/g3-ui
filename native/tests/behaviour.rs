@@ -851,3 +851,65 @@ fn gallery_list_scrolls_under_a_finger() {
         top(page)
     );
 }
+
+#[test]
+fn toggle_switches_on_a_tap() {
+    in_both_modes("toggle", |page, _wait| {
+        let toggle = "[role=switch]";
+        assert_eq!(attr(page, toggle, "aria-checked"), "true");
+        page.tap(toggle);
+        assert_eq!(attr(page, toggle, "aria-checked"), "false");
+    });
+}
+
+/// Going to another page and back rebuilds the toggle's elements in reused
+/// node slots: a tap on the new switch must switch it and restyle it. On the
+/// 32-bit tablet it did neither until Blitz's node identities kept the slot
+/// version (this 64-bit harness cannot show that, but keeps the scenario).
+#[test]
+fn gallery_toggle_switches_after_a_round_trip_to_another_page() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount_page(
+        g3_ui_native::gallery::Gallery,
+        g3_ui_native::Screen {
+            width: 800,
+            height: 1280,
+            scale: 1.5,
+        },
+    );
+    settle(page, &runtime, 100);
+    let switch = "[role=switch]";
+    page.tap("[data-page=Toggle]");
+    settle(page, &runtime, 50);
+    let first = attr(page, switch, "aria-checked");
+    page.tap(switch);
+    settle(page, &runtime, 50);
+    assert_ne!(attr(page, switch, "aria-checked"), first, "the first visit");
+    // Its transitions finish before the page is left, as a person's would.
+    settle(page, &runtime, 1000);
+
+    page.tap("[data-page=Spinner]");
+    settle(page, &runtime, 1000);
+    page.tap("[data-page=Toggle]");
+    settle(page, &runtime, 1000);
+    let before = attr(page, switch, "aria-checked");
+    let drawn = switch_background(page);
+    page.tap(switch);
+    settle(page, &runtime, 400);
+    assert_ne!(attr(page, switch, "aria-checked"), before, "after coming back");
+    assert_ne!(
+        switch_background(page),
+        drawn,
+        "after coming back, the switch did not restyle"
+    );
+}
+
+/// The computed background of the first switch's track.
+fn switch_background(page: &Harness<DioxusDocument>) -> String {
+    let id = page.node(".g3-switch");
+    let base = page.base();
+    let node = base.get_node(id).unwrap();
+    let styles = node.primary_styles().unwrap();
+    format!("{:?}", styles.get_background().background_color)
+}

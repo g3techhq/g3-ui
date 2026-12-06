@@ -6,7 +6,7 @@
 pub mod gallery;
 pub mod scenes;
 
-use blitz_dom::DocumentConfig;
+use blitz_dom::{DocumentConfig, StyleThreading};
 use blitz_html::HtmlProvider;
 use blitz_test_harness::Harness;
 use blitz_traits::shell::{ColorScheme, Viewport};
@@ -94,11 +94,13 @@ pub fn mount(
 }
 
 /// Mounts a whole page, such as [`gallery::Gallery`], which brings its own
-/// `AppWrapper`s: nothing is put around it.
+/// `AppWrapper`s: nothing is put around it. Styles are resolved in parallel,
+/// as Dioxus Native's event loop does.
 pub fn mount_page(page: fn() -> Element, screen: Screen) -> Harness<DioxusDocument> {
     let mut document = DioxusDocument::new(
         VirtualDom::new(page),
         DocumentConfig {
+            style_threading: StyleThreading::Parallel,
             viewport: Some(Viewport::new(
                 (screen.width as f32 * screen.scale) as u32,
                 (screen.height as f32 * screen.scale) as u32,

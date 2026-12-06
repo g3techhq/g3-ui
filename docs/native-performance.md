@@ -114,6 +114,14 @@ is shown.
 | | | toggle switching (2 passes) | 30.0 | 50% | 33.3 / 49.6 / 49.6 |
 | | | select list opening as a sheet (2 passes) | 29.9 | 50% | 33.3 / 34.4 / 34.4 |
 | | | select list closing (1 pass) | 30.1 | 50% | 33.3 / 34.9 / 34.9 |
+| 2026-12-06 | g3-ui `native-blitz` after this table, Blitz `7db1e86fe`, AnyRender fork `a848b63` | 300-row list, fling up | 58.8 | 2% | 16.7 / 17.8 / 36.3 |
+| | | fling down | 58.2 | 3% | 16.6 / 18.3 / 52.5 |
+| | | slow drag up | 58.7 | 2% | 16.7 / 17.9 / 51.2 |
+| | | slow drag down | 59.1 | 2% | 16.7 / 17.8 / 35.0 |
+| | | spinner turning (2 passes) | 60.1 | 0% | 16.7 / 17.3 / 18.5 |
+| | | toggle switching (2 passes; now animated, 15 frames, was 3) | 49.5 | 18% | 16.7 / 33.7 / 51.2 |
+| | | select list opening as a sheet (2 passes; now animated) | 49.1 | 18% | 16.8 / 33.6 / 67.5 |
+| | | select list closing (1 pass) | 52.8 | 12% | 16.7 / 33.8 / 37.1 |
 
 Note on the first three rows: the swipes used for them did not scroll the
 list. `adb shell input swipe` reached the app as a mouse drag (see below),
@@ -121,18 +129,19 @@ so those frames were redraws of a pressed row. Their cost per frame was the
 real cost of drawing that page; the fix that made the list scroll came
 with the fourth row.
 
-**Where it stands:** everything is even and half rate. A frame takes about
-22 ms to produce, so each is shown for two refreshes: 30 to 34 frames a
-second with almost no long frames, where 60 is the aim.
+**Where it stands:** scrolling and the spinner run at 60 frames a second,
+with 1 to 3% of refreshes missed while a list scrolls. Toggles and sheets
+animate at about 50: the first frames of a transition are slower than the
+rest. Before the fixes below, every frame was shown for two refreshes, 30
+to 34 frames a second.
 
-**Where a frame's 22 ms go** (the device's log, `--features log-times`):
-style and layout about 1 ms; `cmd`, the renderer turning the page into
-strips on the CPU, 14 to 17 ms; `render`, encoding and submitting, 3 to 4
-ms; `present` about 2 ms. `cmd` is the whole screen every frame, the
-unchanged navigation column included. A CPU profile (`simpleperf`) shows no
-single function to fix: strip rasterization 17%, hit testing 5%, tile
-sorting 4%, copying 5%, paint-tree offsets 7%, rounded-corner arcs 4%, and
-a long tail.
+**Where a scrolling frame's time goes now** (`--features log-times`, which
+prints the phases, the GPU's own time and `paint`, the time of each kind of
+drawing command): on the CPU, style and layout under 0.2 ms, building the
+scene 8.5 ms (of which glyphs 2.7, label clips 0.7, the chevron icons 0.7,
+and Blitz walking the tree about 4), submitting 3 ms; on the GPU, 14 ms.
+Two frames are in flight, so the CPU builds one while the GPU draws the
+other.
 
 **What got it from nothing to here, all found by measuring on the device:**
 
@@ -146,14 +155,35 @@ a long tail.
    found by the headless timer, 6 ms a frame on this CPU).
 6. A component's first timer panicked: the Tokio runtime came only with
    the networking feature, which the Android build leaves out (Blitz fork).
+7. Blitz's user-agent stylesheet gave `<button>` a 1px radius (browsers
+   compute 0), so every list row's background and border were rasterized
+   as paths: building the scene went from 15.3 to 11.6 ms (Blitz fork).
+8. The SVG pass looked at every icon on the page each frame, scrolled or
+   not: 0.25 ms of each resolve, twice a frame (Blitz fork).
+9. With the CPU at 14 ms the frame still took 27: the GPU did, 28 ms by its
+   own timestamps (AnyRender fork: `gpu:` in the log). Switching kinds of
+   drawing off one at a time on the running app found it: `.g3-app` has
+   `isolation: isolate`, which Blitz drew as an offscreen layer the size of
+   the screen, a second copy of every pixel. A browser only does that when
+   something inside blends; Blitz now does the same, and the GPU's frame
+   went from 28 to 14 ms (Blitz fork).
+10. Two frames in flight instead of one: 5 to 6% of refreshes missed
+    became 1 to 2% (Blitz fork).
+11. On this 32-bit device every CSS transition and animation was dropped as
+    it started (a toggle snapped, a sheet jumped open), and after leaving
+    a page and coming back its toggle no longer switched. Stylo's node
+    identity is a `usize`, which on 32-bit lost the version in Blitz's node
+    ids (Blitz fork).
 
-**What stands between 34 and 60:** the frame has to drop under 16.7 ms, so
-`cmd` has to roughly halve. The ways, in the order they look worth trying:
-not re-drawing what did not change (cache the strips or the pixels of
-unchanged parts, and move a scrolled list's pixels instead of rebuilding
-them: what a browser's compositor does); cheaper paths for the shapes a UI
-is made of (rounded rectangles are flattened from arcs every frame);
-generating strips on more than one core (the tablet has eight).
+Tried and left out: NEON for the armv7 build (no change to the scene
+build, 11.6 against 11.7 ms); presenting from a second thread (present
+blocks until the GPU is done on this driver, but with the GPU under 16 ms
+it gained a percent of missed refreshes at most).
+
+**What is left:** the transitions' first frames; and every frame is still
+the whole screen (8.5 ms on the CPU and 14 on the GPU for the list), so
+there is little room for a heavier page. Not redrawing what did not change
+(a compositor with layers or tiles) is the large one; glyphs are next.
 
 **Other renderers on this tablet:** the full-GPU Vello renderer loses the
 device at startup ("Parent device is lost"). The Skia renderer does not

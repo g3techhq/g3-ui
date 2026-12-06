@@ -70,8 +70,8 @@ dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", opt
 ] }
 # From the g3 fork of AnyRender, as the Blitz fork takes its renderer crates:
 # the two must agree on the types they share.
-anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "e24d57671918d279b8ab69d6e5ded3c3849a4252" }
-anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "e24d57671918d279b8ab69d6e5ded3c3849a4252", features = ["multithreading"] }
+anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875" }
+anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875", features = ["multithreading"] }
 peniko = "0.6.0"
 png = "0.18"
 # Timers in components need a runtime to be entered, as Dioxus Native's own
