@@ -168,7 +168,7 @@ pub(crate) enum KeyOutcome {
     Ignored,
     /// Handled here: the default action must not run.
     Handled,
-    /// Escape: dismiss the surface.
+    /// Escape or the system's Back: dismiss the surface.
     Escape,
 }
 
@@ -182,6 +182,11 @@ pub(crate) fn key(
     let Some(surface) = document.get_element_by_id(&session.id) else {
         return KeyOutcome::Ignored;
     };
+    // The system's Back (Android) dismisses the surface on top wherever the focus is, as
+    // a web view's back handler does.
+    if *key == Key::Named(NamedKey::BrowserBack) {
+        return KeyOutcome::Escape;
+    }
     let active = focused(document);
     if !active.is_some_and(|node| contains(document, surface, node)) {
         return KeyOutcome::Ignored;

@@ -283,6 +283,26 @@ fn bottom_sheet_takes_and_returns_keyboard_focus() {
     });
 }
 
+/// Android's Back dismisses an open sheet, as a web view's back handler does,
+/// and does not leave the app while it does.
+#[test]
+fn back_dismisses_a_bottom_sheet() {
+    in_both_modes("bottomsheet", |page, wait| {
+        page.click(".g3-content .g3-btn");
+        wait(page, 500);
+        assert_eq!(attr(page, ".g3-sheet", "data-state"), "open");
+        page.press(dioxus::prelude::Key::Named(
+            dioxus::prelude::NamedKey::BrowserBack,
+        ));
+        wait(page, 1000);
+        assert_eq!(
+            attr(page, ".g3-sheet", "data-state"),
+            "closed",
+            "Back did not dismiss the sheet"
+        );
+    });
+}
+
 /// What `popover.js` does in a web view: a menu opens under its trigger at
 /// the trigger's start edge, and the trigger says what it opens.
 #[test]

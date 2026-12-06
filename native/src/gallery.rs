@@ -67,7 +67,12 @@ pub fn Gallery() -> Element {
 
 const CHROME: &str = r#"
 html, body { margin: 0; height: 100%; }
-.native-gallery { display: flex; height: 100vh; font-family: system-ui, sans-serif; }
+/* The gallery fills the screen under the system's bars (AppWrapper asks for
+   viewport-fit=cover) and keeps itself clear of them, as a device frame
+   would: the demos inside are told of no safe area. */
+.native-gallery { display: flex; height: 100vh; box-sizing: border-box; font-family: system-ui, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    --g3-safe-area-top: 0px; --g3-safe-area-right: 0px; --g3-safe-area-bottom: 0px; --g3-safe-area-left: 0px; }
 .native-gallery-nav { flex: none; width: 200px; overflow-y: scroll; padding: 8px; border-right: 1px solid #d4d4d8;
     display: flex; flex-direction: column; gap: 2px; background: #fafafa; }
 .native-gallery-nav button { all: unset; padding: 6px 10px; border-radius: 6px; font: 14px system-ui, sans-serif; cursor: pointer; }

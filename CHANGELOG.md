@@ -34,8 +34,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and scheme, sheets, dialogs, popovers and toasts open in the document's top
   layer and stay inside an app that does not fill the window (`layers.js`), an
   open surface takes keyboard focus, traps Tab, moves among its items with
-  the arrow keys and letters, closes on Escape and returns focus
-  (`focus.js`), and a menu, popover or select list opens beside its trigger
+  the arrow keys and letters, closes on Escape or Android's Back and returns
+  focus (`focus.js`), and a menu, popover or select list opens beside its trigger
   on the side with room, or as a bottom sheet in a narrow app
   (`popover.js`). A bottom sheet is dragged by its handle between its
   detents or closed (`sheet.js`), a pull from the top of a page refreshes

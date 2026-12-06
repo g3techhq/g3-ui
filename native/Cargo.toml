@@ -55,13 +55,15 @@ blitz-paint = { git = "https://github.com/Gateway3B/blitz", branch = "g3", defau
 blitz-test-harness = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
 blitz-traits = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
 dioxus-native-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
-# Without the defaults that a gallery does not need: networking (which brings
-# a C TLS library to cross-compile), hot reload and file dialogs. `runtime` is
-# the Tokio runtime the components' timers run on.
+# Without the defaults that a gallery does not need: hot reload and file
+# dialogs. `net` loads images from the web (on Android over rustls with the
+# ring provider, which the NDK's C compiler builds); `runtime` is the Tokio
+# runtime the components' timers run on.
 dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true, default-features = false, features = [
     "accessibility",
     "html",
     "image-formats",
+    "net",
     "runtime",
     "svg-native",
     "system-fonts",
