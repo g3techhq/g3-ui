@@ -28,10 +28,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - A `native` feature, for rendering with Dioxus Native (Blitz) instead of a
-  browser or a web view. It is early: `AppWrapper` then carries the
-  stylesheet in the binary and reads the shell's width from the renderer, and
-  `LayoutScope` does the same; the other script-driven behaviour (overlays,
-  gestures, pickers) is not ported yet. See `docs/native.md`.
+  browser or a web view. Without JavaScript there, the work of the scripts is
+  done in Rust: the stylesheet is inlined, the shell's width class comes from
+  the renderer's resize event, the root element takes the theme's page color
+  and scheme, sheets, dialogs, popovers and toasts open in the document's top
+  layer, and an open surface takes keyboard focus, traps Tab, moves among its
+  items with the arrow keys and letters, closes on Escape and returns focus
+  (`focus.js` in Rust). Gestures and pickers are not ported yet. The feature
+  depends on the Gateway3B/blitz fork and needs Rust 1.96. See
+  `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe
   of that action will say. The swipe script shows it as a bottom toast the
   moment the swipe commits, instead of after the bridge round trip to Rust

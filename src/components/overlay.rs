@@ -31,9 +31,36 @@ pub(crate) fn js_string(text: &str) -> String {
 /// exit animations before the browser hides it.
 pub(crate) fn use_top_layer(open: ReadSignal<bool>, id: String, exit_delay: Duration) {
     let config = use_synced_signal((open, id, exit_delay));
+    let dom = crate::native::Dom::use_dom();
+    // Dioxus Native: whether the layer is showing, and a count of changes so
+    // a close that is reopened within the delay is not hidden when its timer
+    // fires.
+    let shown = use_hook(|| std::rc::Rc::new(Cell::new((false, 0_u64))));
     use_effect(move || {
         let (open, id, exit_delay) = config();
         let is_open = open();
+        if crate::native::NATIVE {
+            // Runs again once the document can be reached.
+            let _ = dom.is_ready();
+            let (was_shown, changes) = shown.get();
+            let changes = changes + 1;
+            if is_open {
+                shown.set((dom.show_layer(&id, !was_shown), changes));
+            } else {
+                shown.set((was_shown, changes));
+                if was_shown {
+                    let shown = shown.clone();
+                    spawn(async move {
+                        dioxus_timers::sleep(exit_delay).await;
+                        if shown.get() == (true, changes) {
+                            dom.hide_layer(&id);
+                            shown.set((false, changes));
+                        }
+                    });
+                }
+            }
+            return;
+        }
         let script = format!(
             "{}\nwindow[Symbol.for('g3-ui.layers')].present({id}, {is_open}, {delay});",
             include_str!("layers.js"),
@@ -45,6 +72,10 @@ pub(crate) fn use_top_layer(open: ReadSignal<bool>, id: String, exit_delay: Dura
     });
 
     use_drop(move || {
+        if crate::native::NATIVE {
+            dom.hide_layer(&config.peek().1);
+            return;
+        }
         let id = js_string(&config.peek().1);
         document::eval(&format!(
             "window[Symbol.for('g3-ui.layers')]?.remove({id});"
@@ -288,6 +319,12 @@ fn set_page_locked(locked: bool) {
 /// Desktop and mobile render into a webview, reached through `eval`.
 #[cfg(not(target_arch = "wasm32"))]
 fn set_page_locked(locked: bool) {
+    if crate::native::NATIVE {
+        if let Some(dom) = crate::native::Dom::current() {
+            dom.set_body_class("g3-overlay-scroll-locked", locked);
+        }
+        return;
+    }
     let _ = document::eval(&format!(
         "document.body && document.body.classList.toggle('g3-overlay-scroll-locked', {locked});"
     ));
@@ -323,9 +360,29 @@ pub(crate) fn use_overlay_focus_with(
     on_escape: Callback<()>,
 ) {
     let config = use_synced_signal((id.clone(), trap, open));
+    let dom = crate::native::Dom::use_dom();
+    // Dioxus Native: the surface's place among the open ones.
+    let focus_key = use_hook(|| {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    });
+    use_drop(move || dom.focus_surface(focus_key, None));
     use_effect(move || {
         let (id, trap, open) = config();
-        let _ = open();
+        let is_open = open();
+        if crate::native::NATIVE {
+            // Runs again once the document can be reached.
+            if dom.is_ready() {
+                let request = is_open.then_some(crate::native::FocusRequest {
+                    id,
+                    trap,
+                    roving,
+                    on_escape,
+                });
+                dom.focus_surface(focus_key, request);
+            }
+            return;
+        }
         document::eval(&format!(
             "const el = document.getElementById({}); if (el) el.dataset.g3TrapFocus = {};",
             js_string(&id),
@@ -333,7 +390,7 @@ pub(crate) fn use_overlay_focus_with(
         ));
     });
 
-    let script = open().then(|| {
+    let script = (open() && !crate::native::NATIVE).then(|| {
         FOCUS_SCRIPT.replace("__ID__", &js_string(&id)).replace(
             "__ROVING__",
             &roving.map_or_else(|| "null".to_string(), js_string),

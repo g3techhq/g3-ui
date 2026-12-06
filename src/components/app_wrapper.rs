@@ -276,11 +276,18 @@ pub fn AppWrapper(
     // Reruns when the theme's page color or scheme changes, and only then.
     let root_colors =
         crate::state::use_synced_signal((theme.bg.clone(), theme.color_scheme.clone()));
+    let (dom, learn_document) = crate::native::Dom::use_provider();
     use_effect(move || {
         if !is_root_shell {
             return;
         }
         let (root_bg, root_scheme) = root_colors();
+        if crate::native::NATIVE {
+            // The same two properties on the root element, without a script.
+            let _ = dom.is_ready();
+            dom.set_root_style(&[("--g3-color-bg", &root_bg), ("color-scheme", &root_scheme)]);
+            return;
+        }
         let script = ROOT_THEME_SCRIPT
             .replace("__BG__", &js_string(&root_bg))
             .replace("__SCHEME__", &js_string(&root_scheme));
@@ -325,6 +332,7 @@ pub fn AppWrapper(
             "data-g3-bar-style": bar_style_attr,
             "data-g3-dynamic-type": dynamic_type.unwrap_or(false).then_some("true"),
             ..watch_shell_width,
+            ..learn_document,
             if let Some(css) = look_css {
                 style { dangerous_inner_html: css }
             }

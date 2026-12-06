@@ -8,12 +8,12 @@ becomes a `native` cargo feature. The engine side lives in the
 `G3-ROADMAP.md` is the plan for the whole effort, and its rule is that valid
 CSS a browser renders gets fixed in the engine, not worked around here.
 
-## Where it stands (2026-12-05)
+## Where it stands (2026-12-06)
 
 ![The gallery in a Dioxus Native window on Windows](media/native-gallery-windows.png)
 
 - **It runs.** `native/` is a small crate with the playground demos in a
-  Dioxus Native window (`cargo run --release --features window` there; the
+  Dioxus Native window (`cargo run --release --features native` there; the
   picture above) and the same demos mounted headlessly for tests and for
   rendering to images. Nothing in the library had to change for that.
 - **First paint.** Each of the 50 demos in both modes, 100 pages, rendered at
@@ -30,15 +30,30 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Behaviour without script.** `native/tests/behaviour.rs` mounts demos and
   acts on them: every demo mounts, and segments, checkboxes, toggles,
   accordions, tabs and typing in an input work as they are, because their
-  handlers are Rust. What the scripts below do is not there yet.
+  handlers are Rust.
+- **Overlays.** A bottom sheet opens in the top layer over the page with its
+  backdrop, takes the pointer, takes keyboard focus and keeps Tab inside,
+  closes on Escape or a tap on the backdrop, and gives focus back to the
+  button that opened it. That is `layers.js` and `focus.js` in Rust
+  (`src/native/`), on the popover top layer the Blitz fork now has.
+  `cargo run --release --bin render -- out --filter bottomsheet --click
+  ".g3-content .g3-btn"` in `native/` paints a page after a click.
 - **Known differences left:** a table narrower than its columns reports its
   container's width, the picker wheel's 3D transform, and SVG shapes report
   no client rect.
-- **The `native` feature** exists and does two things so far: `AppWrapper`
-  inlines the stylesheet (there is no asset server to link it from) and the
-  shell's and `LayoutScope`'s width class comes from the renderer's resize
-  event instead of `responsive.js`.
-- **Not started:** the other scripts below, and anything on Android or iOS.
+- **The `native` feature** does this so far: `AppWrapper` inlines the
+  stylesheet (there is no asset server to link it from), sets the theme's
+  page color and scheme on the root element, and gives the library a handle
+  on the document; the shell's and `LayoutScope`'s width class comes from the
+  renderer's resize event instead of `responsive.js`; overlays use the top
+  layer and the focus rules above; and the three one-line `eval` calls
+  (calendar focus, year list scrolling, restoring a refused keystroke) go to
+  the document directly.
+- **Android.** `native/` is set up as a NativeActivity for
+  `dx build --android --renderer native` (its `Dioxus.toml` and
+  `MainActivity.kt.hbs`); it has not been run on a device yet.
+- **Not started:** popover placement, the gesture scripts and the pickers
+  below, and iOS.
 
 ## Comparing against Chrome
 
@@ -94,12 +109,12 @@ would be too slow (see `AGENTS.md`).
 | `tooltip.js` | 32 | Tooltips on their anchor |
 | `responsive.js` | 18 | Reports the app shell's width |
 
-Order of work: the ones every page uses (`responsive`, done; `layers`,
-`focus`, `popover`), then gestures, then the pickers.
+Order of work: the ones every page uses (`responsive`, `layers` and `focus`
+are done; `popover` and `tooltip` are next), then gestures, then the pickers.
 
 ### How a script is replaced
 
-`src/native.rs` holds the native side. A component keeps one body for every
+`src/native/` holds the native side. A component keeps one body for every
 renderer:
 
 - its script is started with `native::web_script(|| ...)`, which is `None`
@@ -107,13 +122,16 @@ renderer:
 - listeners that only native needs are spread into the element
   (`..native::on_width(...)`), because in a web view every Rust event handler
   is a round trip that holds up painting, and the list is empty there;
-- anything that needs the document itself goes through the element's
-  `NodeHandle` (`dioxus-native-dom`), which reaches Blitz's document: client
+- anything that needs the document itself goes through `native::Dom`, which
+  `AppWrapper` provides: it holds the shell element's `NodeHandle`
+  (`dioxus-native-dom`) and through it reaches Blitz's document for client
   rects, focus, scroll offsets, pointer capture, and the popover top layer.
+  Its methods do nothing in a web view, so a component calls them behind
+  `if native::NATIVE` and keeps its script in the other branch.
 
-Overlays wait on the last of those: every sheet, popover and toast sits in a
-`popover="manual"` layer that `layers.js` opens with `showPopover()`. Blitz
-is getting the top layer and a `show_popover` of its own.
+Every sheet, popover and toast sits in a `popover="manual"` layer that
+`layers.js` opens with `showPopover()`; on native `use_top_layer` calls the
+document's `show_popover` and hides the layer after the exit delay.
 
 Each replacement gets a test in `native/tests/behaviour.rs` that mounts the
 component and acts on it.

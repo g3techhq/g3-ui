@@ -189,6 +189,12 @@ pub fn Calendar(
             if focus_pending() && view() == View::Days {
                 focus_pending.set(false);
                 let day_id = format!("{id}-{date}");
+                if crate::native::NATIVE {
+                    if let Some(dom) = crate::native::Dom::current() {
+                        dom.focus_id(&day_id);
+                    }
+                    return;
+                }
                 document::eval(&FOCUS_SCRIPT.replace("__ID__", &js_string(&day_id)));
             }
         });
@@ -197,6 +203,12 @@ pub fn Calendar(
         let id = id.clone();
         use_effect(move || {
             if view() == View::Years {
+                if crate::native::NATIVE {
+                    if let Some(dom) = crate::native::Dom::current() {
+                        dom.reveal_in(&format!("{id}-years"), "[aria-current=true]");
+                    }
+                    return;
+                }
                 document::eval(&YEAR_SCRIPT.replace("__ID__", &js_string(&format!("{id}-years"))));
             }
         });

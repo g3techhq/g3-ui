@@ -147,6 +147,12 @@ pub(crate) fn within_typing_limits(
 /// Put the element's displayed value back to `value`. Needed after refusing
 /// a keystroke: the signal did not change, so no render would do it.
 fn restore_value(id: &str, value: &str) {
+    if crate::native::NATIVE {
+        if let Some(dom) = crate::native::Dom::current() {
+            dom.set_input_value(id, value);
+        }
+        return;
+    }
     let _ = document::eval(&format!(
         "const el = document.getElementById({}); if (el) el.value = {};",
         js_string(id),
