@@ -16,6 +16,8 @@ mod place;
 #[cfg(feature = "native")]
 mod query;
 #[cfg(feature = "native")]
+mod refresher;
+#[cfg(feature = "native")]
 mod sheet;
 #[cfg(feature = "native")]
 mod tabs;
@@ -74,6 +76,47 @@ pub(crate) fn use_sheet_drag(
     #[cfg(not(feature = "native"))]
     {
         let _ = (sheet, handle, detents, dismiss, send);
+        Vec::new()
+    }
+}
+
+/// The listeners for pull to refresh (`refresher.js` in Rust), to spread
+/// into the refresher's root element. Empty in a web view, where the script
+/// does it. `prompts` are the indicator's texts while pulling, past the
+/// threshold and refreshing; `send` asks the app to refresh.
+pub(crate) fn use_refresher_pull(
+    root: &str,
+    label: &str,
+    threshold: f64,
+    elastic: f64,
+    prompts: [&str; 3],
+    send: Callback<bool>,
+) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        let prompts = crate::state::use_synced_signal(refresher::Prompts {
+            pull: prompts[0].to_string(),
+            release: prompts[1].to_string(),
+            refreshing: prompts[2].to_string(),
+        });
+        use_hook(|| {
+            refresher::pull_listeners(
+                dom,
+                refresher::Refresher {
+                    root: root.to_string(),
+                    label: label.to_string(),
+                    threshold,
+                    elastic,
+                },
+                prompts.into(),
+                send,
+            )
+        })
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (root, label, threshold, elastic, prompts, send);
         Vec::new()
     }
 }

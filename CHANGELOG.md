@@ -38,8 +38,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`focus.js`), and a menu, popover or select list opens beside its trigger
   on the side with room, or as a bottom sheet in a narrow app
   (`popover.js`). A bottom sheet is dragged by its handle between its
-  detents or closed (`sheet.js`), a touch swipe across `Tabs` selects the
-  adjacent tab (`tabs.js`), a tooltip describes its trigger (`tooltip.js`)
+  detents or closed (`sheet.js`), a pull from the top of a page refreshes
+  it (`refresher.js`), a touch swipe across `Tabs` selects the adjacent tab
+  (`tabs.js`), a tooltip describes its trigger (`tooltip.js`)
   and `Img` follows its image's `load` and `error` events (`img.js`). The
   other gestures and the pickers are not ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See

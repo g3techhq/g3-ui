@@ -54,7 +54,9 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   nearest detent or closes, and a tap on the handle steps through the
   detents: `sheet.js` in Rust (`src/native/sheet.rs`), the first gesture and
   the pattern for the rest. A horizontal touch swipe across `Tabs` selects
-  the adjacent tab (`tabs.js`, `src/native/tabs.rs`).
+  the adjacent tab (`tabs.js`, `src/native/tabs.rs`), and a pull from the
+  top of a page follows the finger and refreshes past the threshold
+  (`refresher.js`, `src/native/refresher.rs`).
 - **Images and tooltips.** `Img` marks its wrapper loaded or failed from the
   image's own `load` and `error` events, which the Blitz fork now fires, and
   a tooltip is linked to its trigger with `aria-describedby`. An app that

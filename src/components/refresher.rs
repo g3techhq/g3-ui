@@ -80,11 +80,29 @@ pub fn Refresher(
         .replace("__RELEASE__", &js_string(&strings.release_to_refresh))
         .replace("__REFRESHING__", &js_string(&strings.refreshing));
     let blocked = crate::state::use_synced_signal(refreshing || disabled.unwrap_or(false));
-    super::script::use_dom_script(Some(script), move |refresh: bool| {
+    let on_pull = use_callback(move |refresh: bool| {
         if refresh && !*blocked.peek() {
             on_refresh.call(());
         }
     });
+    super::script::use_dom_script(
+        crate::native::web_script(|| script),
+        move |refresh: bool| {
+            on_pull.call(refresh);
+        },
+    );
+    let pull_listeners = crate::native::use_refresher_pull(
+        &root_id,
+        &label_id,
+        threshold,
+        ELASTIC_FACTOR,
+        [
+            &strings.pull_to_refresh,
+            &strings.release_to_refresh,
+            &strings.refreshing,
+        ],
+        on_pull,
+    );
 
     let cls = classes(["g3-refresher", mode.pick("", "g3-refresher-md")]);
 
@@ -95,6 +113,7 @@ pub fn Refresher(
             "data-refreshing": refreshing.to_string(),
             "data-disabled": disabled.unwrap_or(false).to_string(),
             aria_busy: refreshing.then_some("true"),
+            ..pull_listeners,
             // Only the refresh itself is announced. The pull prompts change on
             // every movement and would be read over and over.
             span { class: "g3-sr-only", role: "status",

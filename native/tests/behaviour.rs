@@ -695,3 +695,66 @@ fn tabs_follow_a_horizontal_swipe() {
     settle(page, &runtime, 400);
     assert_eq!(selected(page), 1, "a mouse drag is not a swipe");
 }
+
+/// What `refresher.js` does in a web view: a pull from the top follows the
+/// finger, a short one lets go, and one past the threshold refreshes and
+/// stays `refreshing` until the app is done.
+#[test]
+fn refresher_refreshes_after_a_pull_past_the_threshold() {
+    in_both_modes("refresher", |page, wait| {
+        let root = ".g3-refresher";
+        let content = page.layout_rect(".g3-refresher-content");
+        let (x, y) = (content.x + 100.0, content.y + 60.0);
+        let pull = |page: &mut Harness<DioxusDocument>, distance: f32| {
+            page.touch_down(0, x, y);
+            for step in 1..=5 {
+                page.touch_move(0, x, y + distance * step as f32 / 5.0);
+            }
+        };
+
+        // A short pull follows the finger and goes back.
+        pull(page, 30.0);
+        assert_eq!(attr(page, root, "data-state"), "pulling");
+        let drawn_top = |page: &Harness<DioxusDocument>| {
+            let node = page.node(".g3-refresher-content");
+            page.base().get_client_bounding_rect(node).unwrap().y
+        };
+        assert!(
+            (drawn_top(page) - f64::from(content.y) - 30.0).abs() < 0.5,
+            "the content is not drawn 30px down: {} from {}",
+            drawn_top(page),
+            content.y
+        );
+        page.touch_up(0, x, y + 30.0);
+        assert_eq!(attr(page, root, "data-state"), "idle");
+        assert_eq!(attr(page, root, "data-refreshing"), "false");
+
+        // A long one refreshes.
+        pull(page, 140.0);
+        assert_eq!(
+            page.text_content(".g3-refresher-label"),
+            "Release to refresh"
+        );
+        page.touch_up(0, x, y + 140.0);
+        assert_eq!(attr(page, root, "data-state"), "refreshing");
+        wait(page, 50);
+        assert_eq!(
+            attr(page, root, "data-refreshing"),
+            "true",
+            "the app was not asked to refresh"
+        );
+        assert!(
+            page.text_content(".g3-item").contains("Pull down"),
+            "the list is gone"
+        );
+
+        // The demo takes 1.2s; the indicator settles after it.
+        wait(page, 1500);
+        assert_eq!(attr(page, root, "data-refreshing"), "false");
+        assert_eq!(attr(page, root, "data-state"), "idle");
+        assert!(
+            page.dom_string().contains("1 times"),
+            "the refresh did not run once"
+        );
+    });
+}
