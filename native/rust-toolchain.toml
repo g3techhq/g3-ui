@@ -1,0 +1,5 @@
+# Blitz needs a newer compiler than the library's pinned toolchain.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

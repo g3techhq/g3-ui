@@ -10,30 +10,46 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 
 ## Where it stands (2026-12-05)
 
-- **First paint.** `examples/ssr_gallery.rs` writes each playground demo as a
-  standalone page per mode, 100 pages in all. Rendered at 390x844 in Chrome
-  and in Blitz, 86 pages match (under 0.5% of 4px cells differ), 7 are close
-  (under 2%) and 7 are off (under 10%); the mean difference is 0.5%. That is
-  at a scale factor of 1. At 2x the mean is higher because the two engines
-  round `line-height: normal` differently (tracked in the Blitz roadmap).
+![The gallery in a Dioxus Native window on Windows](media/native-gallery-windows.png)
+
+- **It runs.** `native/` is a small crate with the playground demos in a
+  Dioxus Native window (`cargo run --release --features window` there; the
+  picture above) and the same demos mounted headlessly for tests and for
+  rendering to images. Nothing in the library had to change for that.
+- **First paint.** Each of the 50 demos in both modes, 100 pages, rendered at
+  390x844 by Chrome (from the static pages `examples/ssr_gallery.rs` writes)
+  and by Dioxus Native (the mounted components): 92 pages match (under 0.5%
+  of 4px cells differ), 6 are close (under 2%) and 2 are off (under 10%); the
+  mean difference is 0.2%. That is at a scale factor of 1. At 2x the mean is
+  higher because the two engines round `line-height: normal` differently
+  (tracked in the Blitz roadmap).
 - **What was needed in the engine to get there:** container queries, `:has()`,
   CSS-styled inline SVG, `text-overflow`, border-box buttons and the 13.33px
-  control font in the UA stylesheet, and baselines for text inputs.
-- **Known differences left:** a block inside a flex item that holds an
-  inline button or stepper is 4px too tall (shelf header, tabs panel, stepper
-  field: the fix is being carried from upstream), table header cells are 1.5px
-  taller, and transformed elements report untransformed boxes.
-- **Not started:** behaviour. The pages above run no script, and nothing has
-  been built with a `native` feature yet.
+  control font in the UA stylesheet, baselines for text inputs and for inline
+  boxes inside flex items, and transforms in client rects.
+- **Behaviour without script.** `native/tests/behaviour.rs` mounts demos and
+  acts on them: every demo mounts, and segments, checkboxes, toggles,
+  accordions, tabs and typing in an input work as they are, because their
+  handlers are Rust. What the scripts below do is not there yet.
+- **Known differences left:** a table narrower than its columns reports its
+  container's width, the picker wheel's 3D transform, and SVG shapes report
+  no client rect.
+- **Not started:** a `native` feature in the library, the Rust counterparts
+  of the scripts, and anything on Android or iOS.
 
 ## Comparing against Chrome
 
 ```sh
+# The reference pages, for Chrome.
 cargo run --example ssr_gallery --features playground -- target/gallery
-# In the Blitz checkout (Projects/blitz, branch g3):
-cargo +1.99.1 build --release --example g3_render
-node g3/tools/parity.mjs ../g3-ui/target/gallery --out ../g3-ui/target/parity --scale 1 --sheets
+# The same demos through Dioxus Native, headlessly.
+cargo run --release --manifest-path native/Cargo.toml --bin render -- native/target/native-gallery
+# In the Blitz checkout (Projects/blitz, branch g3): compare.
+node g3/tools/parity.mjs ../g3-ui/target/gallery --out ../g3-ui/target/parity     --scale 1 --blitz-dir ../g3-ui/native/target/native-gallery --root .g3-app --sheets
 ```
+
+Without `--blitz-dir` the tool renders the static pages with Blitz's own
+`g3_render` example instead (build it first), which tests the engine alone.
 
 `target/parity/report.html` shows Chrome, Blitz and the difference for every
 page, worst first, and the command prints the elements whose size differs

@@ -1,0 +1,66 @@
+[package]
+name = "g3-ui-native"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "g3-ui on Dioxus Native (Blitz): a windowed gallery and a headless renderer. See docs/native.md."
+
+# The windowed gallery.
+[[bin]]
+name = "g3-ui-native"
+path = "src/main.rs"
+required-features = ["window"]
+
+# Renders every playground demo through Dioxus Native without a window.
+[[bin]]
+name = "render"
+path = "src/bin/render.rs"
+
+[features]
+default = []
+window = ["dep:dioxus-native"]
+
+[dependencies]
+dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals"] }
+g3-ui = { path = "..", features = ["playground"] }
+
+# Blitz, from the g3 fork (Gateway3B/blitz, branch g3).
+blitz-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, features = [
+    "svg-native",
+    "system-fonts",
+    "text-transform-icu",
+    "floats",
+] }
+blitz-html = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
+blitz-paint = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, features = ["svg-native"] }
+blitz-test-harness = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
+blitz-traits = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
+dioxus-native-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
+dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true, features = ["svg-native"] }
+anyrender = "0.15.0"
+anyrender_vello_cpu = { version = "0.19.0", features = ["multithreading"] }
+peniko = "0.6.0"
+png = "0.18"
+# Timers in components need a runtime to be entered, as Dioxus Native's own
+# event loop provides.
+tokio = { version = "1.48", features = ["rt", "time"] }
+
+# This crate is its own workspace root, so it repeats the library's patches
+# (`[patch]` only applies at the root). The Blitz fork brings its own Stylo
+# and Taffy forks as git dependencies.
+[patch.crates-io]
+# Dioxus fork (upstream main + g3 commits). Local builds use the sibling
+# checkouts via Projects/.cargo/config.toml.
+dioxus = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-html = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+manganis = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-signals = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-vdom-template = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+lazy-js-bundle = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-core = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-vdom = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-timers = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+
+[lints.clippy]
+cloned_instead_of_copied = "warn"
+allow_attributes_without_reason = "warn"

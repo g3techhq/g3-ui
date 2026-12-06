@@ -1,0 +1,135 @@
+//! g3-ui on Dioxus Native (Blitz). See `docs/native.md`.
+//!
+//! The same components and the same stylesheet as the web and web view
+//! builds, driven by Dioxus Native instead of a browser.
+
+use blitz_dom::DocumentConfig;
+use blitz_html::HtmlProvider;
+use blitz_test_harness::Harness;
+use blitz_traits::shell::{ColorScheme, Viewport};
+use dioxus::prelude::*;
+use dioxus_native_dom::DioxusDocument;
+use g3_ui::{AppWrapper, ComponentMode, Theme, component_playground_demos};
+use std::sync::Arc;
+
+/// g3-ui's stylesheet, inlined: there is no asset server to link it from.
+pub const STYLESHEET: &str = include_str!("../../assets/g3-ui.css");
+
+/// One playground demo in the app wrapper.
+#[derive(Clone, Props)]
+pub struct DemoPageProps {
+    /// The demo's render function (`ComponentPlaygroundDemo::render`).
+    pub render: fn() -> Element,
+    /// iOS or Material.
+    pub mode: ComponentMode,
+}
+
+impl PartialEq for DemoPageProps {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::fn_addr_eq(self.render, other.render) && self.mode == other.mode
+    }
+}
+
+/// The page `examples/ssr_gallery.rs` writes as HTML, as a component: the
+/// stylesheet, then the demo inside `AppWrapper`.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+pub fn DemoPage(props: DemoPageProps) -> Element {
+    rsx! {
+        style { "html, body {{ margin: 0; }}\n{STYLESHEET}" }
+        AppWrapper { mode: props.mode, theme: Theme::default_light(), {(props.render)()} }
+    }
+}
+
+/// A demo's file name stem: its component name in lowercase with dashes.
+pub fn slug(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// The size and scale of a headless document.
+#[derive(Clone, Copy, Debug)]
+pub struct Screen {
+    /// Width in CSS pixels.
+    pub width: u32,
+    /// Height in CSS pixels.
+    pub height: u32,
+    /// Device pixels per CSS pixel.
+    pub scale: f32,
+}
+
+impl Default for Screen {
+    /// A phone: 390x844 at 1x.
+    fn default() -> Self {
+        Self {
+            width: 390,
+            height: 844,
+            scale: 1.0,
+        }
+    }
+}
+
+/// Mounts a demo's render function in a headless Dioxus Native document: the
+/// real components in a `VirtualDom`, styled and laid out by Blitz, with no
+/// window. The harness clicks, types and reads the DOM.
+///
+/// Timers in components need a Tokio runtime to be entered first (see
+/// [`runtime`]), as Dioxus Native's own event loop provides.
+pub fn mount(
+    render: fn() -> Element,
+    mode: ComponentMode,
+    screen: Screen,
+) -> Harness<DioxusDocument> {
+    let vdom = VirtualDom::new_with_props(DemoPage, DemoPageProps { render, mode });
+    let mut document = DioxusDocument::new(
+        vdom,
+        DocumentConfig {
+            viewport: Some(Viewport::new(
+                (screen.width as f32 * screen.scale) as u32,
+                (screen.height as f32 * screen.scale) as u32,
+                screen.scale,
+                ColorScheme::Light,
+            )),
+            html_parser_provider: Some(Arc::new(HtmlProvider)),
+            // Inline SVG from the DOM, so the stylesheet reaches icons.
+            native_svg: Some(true),
+            ..Default::default()
+        },
+    );
+    document.initial_build();
+    let mut harness = Harness::wrap(document);
+    // Effects, mount events and resize observers settle over a few turns.
+    for _ in 0..4 {
+        harness.pump();
+    }
+    harness
+}
+
+/// Mounts the playground demo of the component called `name` (as [`slug`]
+/// writes it: `segmentgroup`, `bottomsheet`).
+pub fn mount_demo(name: &str, mode: ComponentMode) -> Harness<DioxusDocument> {
+    let demo = component_playground_demos()
+        .into_iter()
+        .find(|demo| slug(demo.descriptor.name) == name)
+        .unwrap_or_else(|| panic!("no playground demo called {name}"));
+    mount(demo.render, mode, Screen::default())
+}
+
+/// A Tokio runtime for headless documents. Enter it (`let _entered =
+/// runtime.enter();`) before mounting.
+pub fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("a Tokio runtime")
+}

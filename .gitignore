@@ -3,3 +3,5 @@
 /.cargo/*
 /.superpowers
 /.codex
+/native/target
+/native/Cargo.lock
