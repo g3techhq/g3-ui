@@ -229,6 +229,15 @@ not appear), and scrolling, toggles and sheets all run at 60 there.
 | | | long list, fast swipe down and up (2 passes each) | 59.4–60.1 | 0–2% | 16.6–16.9 / 18.6–20.3 / 20.1–35.8 |
 | | | long list, slow drag with no fling (2 passes) | 58.6–59.5 | 3% | 16.7 / 19.6–21.8 / 36.6–49.5 |
 | | | range slider dragged across (`step: 5`) | 20.8 | 65% | 49.5 / 65 / 72 |
+| 2026-12-06 | Blitz `48558e4a5` (scroll snap) | picker wheel flicked up then down (3 passes) | 57.9–58.0 | 4% | 16.7–16.8 / 19.4–20.6 / 32.4–35.4 |
+| | | picker wheel dragged two rows down then up, slowly (3 passes) | 50.0–58.7 | 2–17% | 16.7 / 19.7–20.4 / 66–246 |
+
+The wheel's slow drags are not slower than its flicks: the 233–246 ms
+"frames" are the pause between one drag's snap ending and the next drag
+starting, which is under the quarter second that ends a burst. The frame log
+of the same gestures (`--features log-times`) has no frame over 25 ms. What
+it did show was a slow release gliding for over a second onto its row, now
+capped (Blitz `3d9aec985`).
 
 The slider's 20.8 is not slowness: its demo steps by 5, so the thumb moves
 on every third finger move (they arrive at 60 Hz), and a frame is drawn
