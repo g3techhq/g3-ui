@@ -37,7 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the arrow keys and letters, closes on Escape and returns focus
   (`focus.js`), and a menu, popover or select list opens beside its trigger
   on the side with room, or as a bottom sheet in a narrow app
-  (`popover.js`). Gestures and pickers are not ported yet. The feature
+  (`popover.js`). A bottom sheet is dragged by its handle between its
+  detents or closed (`sheet.js`). The other gestures and the pickers are not
+  ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe

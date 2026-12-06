@@ -15,6 +15,8 @@ mod focus;
 mod place;
 #[cfg(feature = "native")]
 mod query;
+#[cfg(feature = "native")]
+mod sheet;
 
 /// How often an open overlay is placed again, in case what it is placed
 /// against has moved: once a frame.
@@ -29,6 +31,72 @@ pub(crate) const NATIVE: bool = cfg!(feature = "native");
 /// `use_dom_script` for behaviour that has a Rust counterpart here.
 pub(crate) fn web_script(script: impl FnOnce() -> String) -> Option<String> {
     (!NATIVE).then(script)
+}
+
+/// What a bottom sheet can rest at: its detents as fractions of the app's
+/// height, and the one it is at.
+#[cfg(feature = "native")]
+pub(crate) use sheet::Detents;
+#[cfg(not(feature = "native"))]
+#[derive(Clone, PartialEq, Default)]
+pub(crate) struct Detents {
+    pub(crate) fractions: Vec<f64>,
+    pub(crate) current: usize,
+}
+
+/// The listeners that drag a bottom sheet by its handle (`sheet.js` in
+/// Rust), to spread into the handle. Empty in a web view, where the script
+/// does it. `send` gets the script's messages: `-1` dismiss, `-2` cycle the
+/// detents, `n >= 0` settle on detent `n`.
+pub(crate) fn use_sheet_drag(
+    sheet: &str,
+    handle: &str,
+    detents: ReadSignal<Detents>,
+    dismiss: f64,
+    send: Callback<i64>,
+) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        use_hook(|| {
+            sheet::drag_listeners(
+                dom,
+                sheet.to_string(),
+                handle.to_string(),
+                detents,
+                dismiss,
+                send,
+            )
+        })
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (sheet, handle, detents, dismiss, send);
+        Vec::new()
+    }
+}
+
+/// An event listener to spread into an element's attributes, for a handler
+/// only Dioxus Native needs. A listener built by hand gets the renderer's
+/// own event data, which the `on...:` attribute would convert for it.
+#[cfg(feature = "native")]
+pub(crate) fn listener<T>(
+    name: &'static str,
+    mut handler: impl FnMut(Event<T>) + 'static,
+) -> Attribute
+where
+    T: for<'a> From<&'a dioxus::html::PlatformEventData> + 'static,
+{
+    Attribute::new(
+        name,
+        dioxus::core::AttributeValue::listener(
+            move |event: Event<dioxus::html::PlatformEventData>| {
+                handler(event.map(|data| T::from(data)));
+            },
+        ),
+        None,
+        false,
+    )
 }
 
 /// A listener for the element's border-box width in CSS pixels, to spread

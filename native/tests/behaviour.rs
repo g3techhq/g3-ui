@@ -444,3 +444,95 @@ fn page_click(
     page.click(selector);
     settle(page, runtime, 400);
 }
+
+/// What `sheet.js` does in a web view: a sheet without detents follows a
+/// drag on its handle and closes when it is let go far enough down.
+#[test]
+fn bottom_sheet_is_dragged_closed_by_its_handle() {
+    in_both_modes("bottomsheet", |page, wait| {
+        page.click(".g3-content .g3-btn");
+        wait(page, 500);
+        let top = page.layout_rect(".g3-sheet").y;
+        let (x, y) = page.center_of(".g3-sheet-handle");
+
+        // A short drag moves it with the pointer and lets it back up.
+        page.mouse_down_at(x, y);
+        page.move_mouse_to(x, y + 40.0);
+        assert_eq!(attr(page, ".g3-sheet", "data-dragging"), "true");
+        let style = attr(page, ".g3-sheet", "style");
+        page.mouse_up_at(x, y + 40.0);
+        wait(page, 500);
+        assert_eq!(
+            attr(page, ".g3-sheet", "data-state"),
+            "open",
+            "a short drag closed it ({style})"
+        );
+        assert_eq!(attr(page, ".g3-sheet", "data-dragging"), "");
+        assert_eq!(page.layout_rect(".g3-sheet").y, top);
+
+        // A long one closes it.
+        page.drag((x, y), (x, y + 150.0), 6);
+        assert_eq!(attr(page, ".g3-sheet", "data-state"), "closed");
+    });
+}
+
+/// A sheet with two detents, opened by a button.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn DetentSheet() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    let mut open = use_signal(|| false);
+    let detent = use_signal(|| 0_usize);
+
+    rsx! {
+        button { id: "open", onclick: move |_| open.set(true), "Open" }
+        BottomSheet {
+            open,
+            title: "Settings",
+            detents: vec![0.4, 0.9],
+            detent,
+            "Content"
+        }
+    }
+}
+
+/// A sheet with detents is resized by the drag and settles on the nearest
+/// one; a tap on the handle steps to the next.
+#[test]
+fn bottom_sheet_settles_on_the_nearest_detent() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    for mode in [ComponentMode::Ios, ComponentMode::Md] {
+        let page = &mut g3_ui_native::mount(DetentSheet, mode, g3_ui_native::Screen::default());
+        page.click("#open");
+        settle(page, &runtime, 600);
+        assert_eq!(attr(page, ".g3-sheet", "data-detent"), "0");
+        let low = page.layout_rect(".g3-sheet");
+
+        // Dragged up most of the way to the second detent.
+        let (x, y) = page.center_of(".g3-sheet-handle");
+        page.mouse_down_at(x, y);
+        page.move_mouse_to(x, y - 300.0);
+        settle(page, &runtime, 0);
+        let dragged = page.layout_rect(".g3-sheet");
+        assert!(
+            (dragged.height - (low.height + 300.0)).abs() < 1.0,
+            "the sheet did not follow the drag: {low:?} then {dragged:?}"
+        );
+        page.mouse_up_at(x, y - 300.0);
+        settle(page, &runtime, 600);
+        assert_eq!(attr(page, ".g3-sheet", "data-detent"), "1");
+        let high = page.layout_rect(".g3-sheet");
+        assert!(
+            (high.height / low.height - 0.9 / 0.4).abs() < 0.02,
+            "the detents are not 0.4 and 0.9 of the same height: {low:?} and {high:?}"
+        );
+
+        // A tap steps on, back to the first.
+        page.click(".g3-sheet-handle");
+        settle(page, &runtime, 600);
+        assert_eq!(attr(page, ".g3-sheet", "data-detent"), "0");
+        assert_eq!(attr(page, ".g3-sheet", "data-state"), "open");
+    }
+}

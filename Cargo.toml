@@ -28,7 +28,7 @@ required-features = ["playground"]
 playground = []
 # Render with Dioxus Native (Blitz) instead of a browser or a web view: the
 # behaviour the scripts provide is done in Rust (docs/native.md).
-native = ["dep:blitz-dom", "dep:dioxus-native-dom"]
+native = ["dep:blitz-dom", "dep:blitz-traits", "dep:dioxus-native-dom"]
 transitions = ["dep:g3-route-transitions"]
 
 [dependencies]
@@ -43,6 +43,7 @@ g3-route-transitions = { version = "0.6", optional = true }
 # (Gateway3B/blitz, branch g3; its G3-ROADMAP.md). It needs Rust 1.96, newer
 # than this crate's own toolchain: build with the feature from `native/`.
 blitz-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, optional = true }
+blitz-traits = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true }
 dioxus-native-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true }
 
 [dev-dependencies]

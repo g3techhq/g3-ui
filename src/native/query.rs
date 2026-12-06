@@ -16,6 +16,10 @@ impl Rect {
     pub(super) fn width(self) -> f64 {
         self.right - self.left
     }
+
+    pub(super) fn height(self) -> f64 {
+        self.bottom - self.top
+    }
 }
 
 fn name(local: &str) -> QualName {

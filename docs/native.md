@@ -50,6 +50,10 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Known differences left:** a table narrower than its columns reports its
   container's width, the picker wheel's 3D transform, and SVG shapes report
   no client rect.
+- **Gestures.** A bottom sheet follows a drag on its handle, settles on the
+  nearest detent or closes, and a tap on the handle steps through the
+  detents: `sheet.js` in Rust (`src/native/sheet.rs`), the first gesture and
+  the pattern for the rest.
 - **The `native` feature** does this so far: `AppWrapper` inlines the
   stylesheet (there is no asset server to link it from), sets the theme's
   page color and scheme on the root element, and gives the library a handle
@@ -67,8 +71,9 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
-- **Not started:** tooltips, the gesture scripts and the pickers below, and
-  iOS.
+- **Not started:** tooltips, image states (Blitz is getting `load` and
+  `error` events for them), the other gesture scripts and the pickers below,
+  and iOS.
 
 ## Comparing against Chrome
 
@@ -126,6 +131,13 @@ would be too slow (see `AGENTS.md`).
 
 Order of work: the ones every page uses (`responsive`, `layers`, `focus` and
 `popover` are done; `tooltip` is next), then gestures, then the pickers.
+
+A gesture script becomes pointer listeners in Rust, spread into the element
+only on native (`native::listener`): there a handler per pointer move costs
+nothing, where in a web view it is a round trip per move. They write the
+same attributes and custom properties the script writes, so the stylesheet
+does not know the difference, and report the outcome through the callback
+the script's messages go to.
 
 A script that follows the page (`layers.js` and `popover.js` listen for
 every scroll and resize) becomes a task that runs once a frame while the

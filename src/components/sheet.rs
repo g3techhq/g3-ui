@@ -220,13 +220,14 @@ pub(crate) fn SheetFrame(
         _ => (false, None, 0),
     };
     let detent_count = use_synced_signal(count);
-    let script = (draggable && is_open).then(|| {
+    let script = (draggable && is_open && !crate::native::NATIVE).then(|| {
         DRAG_SCRIPT
             .replace("__DIALOG__", &super::overlay::js_string(&id))
             .replace("__HANDLE__", &super::overlay::js_string(&handle_id))
             .replace("__DISMISS__", &DISMISS_DISTANCE.to_string())
     });
-    super::script::use_dom_script(script, move |message: i64| match (message, detent_signal) {
+    let detent_handle = use_synced_signal(detent_signal);
+    let on_drag = use_callback(move |message: i64| match (message, *detent_handle.peek()) {
         (-1, _) => dismiss.call(()),
         (-2, Some(mut detent)) => {
             let count = detent_count.peek().max(1);
@@ -238,6 +239,19 @@ pub(crate) fn SheetFrame(
         }
         _ => {}
     });
+    super::script::use_dom_script(script, move |message: i64| on_drag.call(message));
+    // Dioxus Native drags in Rust, from listeners on the handle.
+    let resting = use_synced_signal(match &kind {
+        FrameKind::Bottom {
+            detents, detent, ..
+        } => crate::native::Detents {
+            fractions: detents.clone(),
+            current: detent(),
+        },
+        _ => crate::native::Detents::default(),
+    });
+    let drag_listeners =
+        crate::native::use_sheet_drag(&id, &handle_id, resting.into(), DISMISS_DISTANCE, on_drag);
 
     let keyboard_script = (is_bottom && is_open)
         .then(|| KEYBOARD_SCRIPT.replace("__SHEET__", &super::overlay::js_string(&id)));
@@ -393,6 +407,7 @@ pub(crate) fn SheetFrame(
                     r#type: "button",
                     class: "g3-sheet-handle",
                     aria_label: strings.sheet_handle,
+                    ..drag_listeners,
                     span { class: "g3-sheet-handle-bar" }
                 }
             }
