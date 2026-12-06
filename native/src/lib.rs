@@ -3,6 +3,7 @@
 //! The same components and the same stylesheet as the web and web view
 //! builds, driven by Dioxus Native instead of a browser.
 
+pub mod gallery;
 pub mod scenes;
 
 use blitz_dom::DocumentConfig;
@@ -90,6 +91,31 @@ pub fn mount(
     screen: Screen,
 ) -> Harness<DioxusDocument> {
     mount_with_net(render, mode, screen, None)
+}
+
+/// Mounts a whole page, such as [`gallery::Gallery`], which brings its own
+/// `AppWrapper`s: nothing is put around it.
+pub fn mount_page(page: fn() -> Element, screen: Screen) -> Harness<DioxusDocument> {
+    let mut document = DioxusDocument::new(
+        VirtualDom::new(page),
+        DocumentConfig {
+            viewport: Some(Viewport::new(
+                (screen.width as f32 * screen.scale) as u32,
+                (screen.height as f32 * screen.scale) as u32,
+                screen.scale,
+                ColorScheme::Light,
+            )),
+            html_parser_provider: Some(Arc::new(HtmlProvider)),
+            native_svg: Some(true),
+            ..Default::default()
+        },
+    );
+    document.initial_build();
+    let mut harness = Harness::wrap(document);
+    for _ in 0..4 {
+        harness.pump();
+    }
+    harness
 }
 
 /// [`mount`] with something to answer the document's requests (images):

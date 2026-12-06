@@ -89,7 +89,89 @@ event's own handling.
 (the list scroll went from 0.6 to 0.2 ms), with a worst first frame of 1.3
 ms. Not the interesting machine.
 
-### On screen, Galaxy Tab A
+### On screen, Galaxy Tab A (SM-T510, Mali-G71, Android 11, 60 Hz, 1200x1920)
 
-Not recorded yet: the tablet was locked. The gallery APK installs and starts
-there; the recorder is ready.
+The gallery APK (`dx build --android --renderer native --release`, the
+hybrid `vello-gpu` renderer), measured with `smoothness.mjs`. `fps` is the
+rate while the app was drawing, `missed` the share of display refreshes
+that got no new frame, then how long frames stayed up (median / 95th
+percentile / longest, ms). Three passes each unless noted; the worst pass
+is shown.
+
+| Date | Build | What | fps | missed | frame ms |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | g3-ui `4b4d207`, Blitz `42166c42a` | starting the app | — | — | panics: the renderer asks the GPU for 8 color attachments, it has 4 |
+| | + limits the GPU has | a frame of the list page (see the note) | 8.5 | 86% | 117 / 134 / 134 |
+| | + no wait on the GPU after presenting | the same | 26 | 56% | 34 / 51 / 51 |
+| | + glyph atlas | the same | 34 | 43% | 33 / 35 / 35 |
+| 2026-12-06 | g3-ui `HEAD`, Blitz `d5e4db339`, AnyRender fork `e24d576` | 300-row list, fling up (1000px in 250ms, then it coasts for 1.6s) | 33.4 | 44% | 33.0 / 34.1 / 49.8 |
+| | | fling down | 33.4 | 44% | 33.0 / 34.1 / 34.7 |
+| | | slow drag up (800px in 1.5s) | 33.9 | 44% | 32.6 / 33.5 / 50.0 |
+| | | slow drag down | 33.9 | 44% | 32.9 / 33.4 / 34.6 |
+| | | spinner turning (2 passes) | 32.1 | 46% | 33.3 / 33.4 / 34.4 |
+| | | toggle switching (2 passes) | 30.0 | 50% | 33.3 / 49.6 / 49.6 |
+| | | select list opening as a sheet (2 passes) | 29.9 | 50% | 33.3 / 34.4 / 34.4 |
+| | | select list closing (1 pass) | 30.1 | 50% | 33.3 / 34.9 / 34.9 |
+
+Note on the first three rows: the swipes used for them did not scroll the
+list. `adb shell input swipe` reached the app as a mouse drag (see below),
+so those frames were redraws of a pressed row. Their cost per frame was the
+real cost of drawing that page; the fix that made the list scroll came
+with the fourth row.
+
+**Where it stands:** everything is even and half rate. A frame takes about
+22 ms to produce, so each is shown for two refreshes: 30 to 34 frames a
+second with almost no long frames, where 60 is the aim.
+
+**Where a frame's 22 ms go** (the device's log, `--features log-times`):
+style and layout about 1 ms; `cmd`, the renderer turning the page into
+strips on the CPU, 14 to 17 ms; `render`, encoding and submitting, 3 to 4
+ms; `present` about 2 ms. `cmd` is the whole screen every frame, the
+unchanged navigation column included. A CPU profile (`simpleperf`) shows no
+single function to fix: strip rasterization 17%, hit testing 5%, tile
+sorting 4%, copying 5%, paint-tree offsets 7%, rounded-corner arcs 4%, and
+a long tail.
+
+**What got it from nothing to here, all found by measuring on the device:**
+
+1. The renderer asked for more than the GPU has and the app died before its
+   first frame (AnyRender fork: limits clamped to the adapter).
+2. The renderer waited for the GPU to go idle after every frame: 50 to 70
+   ms, whatever was drawn (AnyRender fork).
+3. Glyphs were rasterized again every frame (Blitz fork: glyph atlas on).
+4. Injected touches arrived as a mouse, so nothing scrolled (Blitz fork).
+5. Every style and layout pass walked the whole tree twice (Blitz fork;
+   found by the headless timer, 6 ms a frame on this CPU).
+6. A component's first timer panicked: the Tokio runtime came only with
+   the networking feature, which the Android build leaves out (Blitz fork).
+
+**What stands between 34 and 60:** the frame has to drop under 16.7 ms, so
+`cmd` has to roughly halve. The ways, in the order they look worth trying:
+not re-drawing what did not change (cache the strips or the pixels of
+unchanged parts, and move a scrolled list's pixels instead of rebuilding
+them: what a browser's compositor does); cheaper paths for the shapes a UI
+is made of (rounded rectangles are flattened from arcs every frame);
+generating strips on more than one core (the tablet has eight).
+
+**Other renderers on this tablet:** the full-GPU Vello renderer loses the
+device at startup ("Parent device is lost"). The Skia renderer does not
+build for `armv7-linux-androideabi` here (its `bindgen` fails to compile,
+and there are no prebuilt binaries for the target).
+
+**Also seen on the device, not fixed:**
+
+- The page is drawn under the status bar and the navigation bar
+  (`env(safe-area-inset-*)` is on the Blitz roadmap).
+- After `adb install`, the first `am start` leaves the previous app in
+  front; the second brings the gallery up. Not looked into.
+- A mouse drag on the list selects text (correct for a mouse).
+
+### Injected touches
+
+Up to Android 11, `adb shell input swipe` sends touchscreen events with no
+tool type. They used to reach the app as a mouse drag, which selects text
+instead of scrolling, so a "scroll" measurement drew frames without moving
+anything. The Blitz shell now takes them for touches, and the recorder
+reports for every run whether the screen changed (`moved`). Raw touch
+events cannot be written from the shell on this tablet (SELinux), so
+`input swipe` is the gesture source.

@@ -28,6 +28,15 @@ default = []
 native = ["dep:dioxus-native"]
 # Print how long each phase of a style and layout pass took (to stdout).
 log-phase-times = ["blitz-dom/log-phase-times"]
+# The same, and how long the renderer took over each frame, in the windowed
+# gallery. On Android the lines go to logcat (tag RustStdoutStderr).
+log-times = ["log-phase-times", "dioxus-native?/log-frame-times"]
+# Renderers other than the default (the hybrid `vello-gpu`), to compare on a
+# device. Dioxus Native uses the first of vello, vello-cpu, skia, vello-gpu
+# that is enabled.
+renderer-vello = ["dioxus-native?/vello"]
+renderer-vello-cpu = ["dioxus-native?/vello-cpu"]
+renderer-skia = ["dioxus-native?/skia"]
 
 [dependencies]
 dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals"] }
@@ -47,18 +56,22 @@ blitz-test-harness = { git = "https://github.com/Gateway3B/blitz", branch = "g3"
 blitz-traits = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
 dioxus-native-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
 # Without the defaults that a gallery does not need: networking (which brings
-# a C TLS library to cross-compile), hot reload and file dialogs.
+# a C TLS library to cross-compile), hot reload and file dialogs. `runtime` is
+# the Tokio runtime the components' timers run on.
 dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true, default-features = false, features = [
     "accessibility",
     "html",
     "image-formats",
+    "runtime",
     "svg-native",
     "system-fonts",
     "text-transform-icu",
     "vello-gpu",
 ] }
-anyrender = "0.15.0"
-anyrender_vello_cpu = { version = "0.19.0", features = ["multithreading"] }
+# From the g3 fork of AnyRender, as the Blitz fork takes its renderer crates:
+# the two must agree on the types they share.
+anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "e24d57671918d279b8ab69d6e5ded3c3849a4252" }
+anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "e24d57671918d279b8ab69d6e5ded3c3849a4252", features = ["multithreading"] }
 peniko = "0.6.0"
 png = "0.18"
 # Timers in components need a runtime to be entered, as Dioxus Native's own

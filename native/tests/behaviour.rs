@@ -819,3 +819,35 @@ fn infinite_scroll_loads_as_the_end_comes_near() {
         "pages did not arrive one scroll at a time"
     );
 }
+
+/// The gallery as a tablet shows it: the list page scrolls under a finger.
+#[test]
+fn gallery_list_scrolls_under_a_finger() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount_page(
+        g3_ui_native::gallery::Gallery,
+        g3_ui_native::Screen {
+            width: 500,
+            height: 800,
+            scale: 2.4,
+        },
+    );
+    settle(page, &runtime, 100);
+    let top = |page: &Harness<DioxusDocument>| {
+        let first = page.node(".g3-item");
+        page.base().get_client_bounding_rect(first).unwrap().y
+    };
+    let before = top(page);
+    page.touch_down(0, 340.0, 620.0);
+    for step in 1..=10 {
+        page.touch_move(0, 340.0, 620.0 - 30.0 * step as f32);
+    }
+    page.touch_up(0, 340.0, 320.0);
+    settle(page, &runtime, 50);
+    assert!(
+        top(page) < before - 250.0,
+        "the list did not follow the finger: its first row went from {before} to {}",
+        top(page)
+    );
+}

@@ -73,6 +73,27 @@ fn scenarios() -> Vec<Scenario> {
             frames: 180,
         },
         Scenario {
+            name: "list-drag",
+            what: "the same list dragged by a finger, one move of 12px a frame",
+            page: PageSource::Scene(scenes::LongList),
+            setup: |page| page.touch_down(0, 195.0, 700.0),
+            step: |page, frame| page.touch_move(0, 195.0, 700.0 - 12.0 * (frame + 1) as f32),
+            frames: 50,
+        },
+        Scenario {
+            name: "list-drag-3",
+            what: "the same drag with three moves a frame, as a busy frame has queued",
+            page: PageSource::Scene(scenes::LongList),
+            setup: |page| page.touch_down(0, 195.0, 700.0),
+            step: |page, frame| {
+                for part in 1..=3 {
+                    let moved = 12.0 * frame as f32 + 4.0 * part as f32;
+                    page.touch_move(0, 195.0, 700.0 - moved);
+                }
+            },
+            frames: 50,
+        },
+        Scenario {
             name: "list-idle",
             what: "the same list with nothing happening",
             page: PageSource::Scene(scenes::LongList),

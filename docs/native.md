@@ -72,10 +72,11 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   the document directly.
 - **Android.** `native/` builds as a NativeActivity with
   `dx build --android --renderer native --target armv7-linux-androideabi`
-  (its `Dioxus.toml` and `MainActivity.kt.hbs`), a 30 MB debug APK. On a
-  Galaxy Tab A (Android 11, Mali-G71) it installs, starts and creates its
-  Vulkan surface without an error in the log. What it draws there has not
-  been looked at yet.
+  (its `Dioxus.toml` and `MainActivity.kt.hbs`) and runs on a Galaxy Tab A
+  (Android 11, Mali-G71): the gallery draws, lists scroll and fling under a
+  finger, sheets, selects and toggles animate. It is even but at half the
+  display's rate, about 34 frames a second; the numbers and what is in the
+  way of 60 are in [native-performance.md](native-performance.md).
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
