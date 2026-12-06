@@ -71,8 +71,8 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
-- **Not started:** tooltips, image states (Blitz is getting `load` and
-  `error` events for them), the other gesture scripts and the pickers below,
+- **Not started:** image states (Blitz is getting `load` and
+  `error` events for them), infinite scroll (it wants `onvisible` in Blitz), the other gesture scripts and the pickers below,
   and iOS.
 
 ## Comparing against Chrome

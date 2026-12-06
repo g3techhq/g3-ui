@@ -536,3 +536,28 @@ fn bottom_sheet_settles_on_the_nearest_detent() {
         assert_eq!(attr(page, ".g3-sheet", "data-state"), "open");
     }
 }
+
+/// A tooltip around a plain button.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn Tipped() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    rsx! {
+        Tooltip { id: "tip", label: "Download as CSV",
+            button { id: "export", "Export" }
+        }
+    }
+}
+
+/// What `tooltip.js` does in a web view: the control inside a tooltip's
+/// anchor is described by the tip.
+#[test]
+fn tooltip_describes_its_trigger() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page =
+        &mut g3_ui_native::mount(Tipped, ComponentMode::Ios, g3_ui_native::Screen::default());
+    settle(page, &runtime, 50);
+    assert_eq!(attr(page, "#export", "aria-describedby"), "tip");
+}

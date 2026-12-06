@@ -382,6 +382,19 @@ impl Dom {
         let _ = (anchor_id, popup, open, panel_id);
     }
 
+    /// Point the control beside the tooltip with this id at it
+    /// (`aria-describedby`), or with `on` false take that away again.
+    pub(crate) fn describe_by_tooltip(self, id: &str, on: bool) {
+        #[cfg(feature = "native")]
+        self.with(|document| {
+            if let Some(tip) = document.get_element_by_id(id) {
+                place::describe_by_tooltip(document, tip, on);
+            }
+        });
+        #[cfg(not(feature = "native"))]
+        let _ = (id, on);
+    }
+
     /// Take the overlay layer with this id out of the top layer.
     pub(crate) fn hide_layer(self, id: &str) {
         #[cfg(feature = "native")]

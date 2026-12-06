@@ -373,3 +373,31 @@ pub(crate) fn describe_trigger(
         set_attr(document, control, "aria-controls", None);
     }
 }
+
+/// Point the first focusable element beside a tooltip at it with
+/// `aria-describedby`, as `tooltip.js` does, unless the app already
+/// described that element itself. With `on` false, take the link away again.
+pub(crate) fn describe_by_tooltip(document: &mut BaseDocument, tip: NodeId, on: bool) {
+    const FOCUSABLE: &str = "a[href],button,input,select,textarea,[tabindex]";
+    let Some(tip_id) = attr(document, tip, "id") else {
+        return;
+    };
+    let Some(anchor) = parent(document, tip) else {
+        return;
+    };
+    let control = document
+        .query_selector_in(anchor, FOCUSABLE)
+        .ok()
+        .flatten()
+        .filter(|control| *control != tip);
+    let Some(control) = control else {
+        return;
+    };
+    let described = attr(document, control, "aria-describedby");
+    match (on, described.as_deref()) {
+        (true, None) => set_attr(document, control, "aria-describedby", Some(&tip_id)),
+        (false, Some(by)) if by == tip_id => set_attr(document, control, "aria-describedby", None),
+        // A description the app supplied, or ours already.
+        _ => {}
+    }
+}

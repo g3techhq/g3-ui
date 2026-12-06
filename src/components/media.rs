@@ -141,9 +141,18 @@ pub fn Tooltip(
     // asks of content that appears on hover or focus.
     let mut dismissed = use_signal(|| false);
     super::script::use_dom_script::<()>(
-        Some(DESCRIBE_SCRIPT.replace("__ID__", &js_string(&id))),
+        crate::native::web_script(|| DESCRIBE_SCRIPT.replace("__ID__", &js_string(&id))),
         |_| {},
     );
+    // Dioxus Native links the trigger to the tip in the document itself.
+    let dom = crate::native::Dom::use_dom();
+    let tip_id = crate::state::use_synced_signal(id.clone());
+    use_effect(move || {
+        if crate::native::NATIVE && dom.is_ready() {
+            dom.describe_by_tooltip(&tip_id(), true);
+        }
+    });
+    use_drop(move || dom.describe_by_tooltip(&tip_id.peek(), false));
     let placement = match placement.unwrap_or_default() {
         TooltipPlacement::Top => "top",
         TooltipPlacement::Bottom => "bottom",
