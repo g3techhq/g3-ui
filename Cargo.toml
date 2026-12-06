@@ -18,6 +18,12 @@ include = ["/Cargo.toml", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICEN
 name = "g3_ui"
 path = "src/lib.rs"
 
+# Renders the playground demos to HTML files for renderer comparisons
+# (docs/native.md).
+[[example]]
+name = "ssr_gallery"
+required-features = ["playground"]
+
 [features]
 playground = []
 transitions = ["dep:g3-route-transitions"]
