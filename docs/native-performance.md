@@ -168,6 +168,43 @@ and there are no prebuilt binaries for the target).
   front; the second brings the gallery up. Not looked into.
 - A mouse drag on the list selects text (correct for a mouse).
 
+### Flicker while scrolling, Galaxy Tab A (fixed 2026-12-06)
+
+Seen by eye while scrolling the long list; found and checked with screen
+recordings (`adb shell screenrecord`) and lossless captures taken during a
+slow drag (`adb exec-out screencap -p`), analysed frame by frame with
+`g3/tools/scroll-flicker.py` in the Blitz fork:
+
+```sh
+python g3/tools/scroll-flicker.py scroll.mp4 --region 340,100,1180,1850 --lines 900,1000 --period 105
+```
+
+| | Frames with change a scroll does not explain | Separators missing | Separators faint | How separators are drawn |
+| --- | --- | --- | --- | --- |
+| Before, recording (95 frames) | 28 | 156 | 274 | 1 to 3 pixel rows, darkness 5 to 45 |
+| After, recording (98 frames) | 0 | 0 | 4 (the codec) | 1 or 2 rows at 45 (the codec blurs some) |
+| After, lossless captures mid-drag (6) | 0 | 0 | 0 | all 102: 1 row at 45 |
+
+What it was, all in the engine:
+
+1. **Separators missing on some rows.** A row's separator is a 1px border,
+   which the style engine makes one device pixel: 2/3 of a CSS pixel at
+   1.5×. Layout was rounded to whole CSS pixels, so each border came out 0
+   or 1 depending on where its row fell. Layout is now rounded to device
+   pixels.
+2. **Lines shimmering.** Rounded to whole CSS pixels, edges sat on half
+   device pixels; and scroll offsets were applied at fractions of a device
+   pixel. Every line was antialiased across two pixel rows at a strength
+   that changed from frame to frame. Scrolled content is now drawn at whole
+   device pixels.
+3. **The pressed row stayed pressed while scrolling.** `.g3-item-button`
+   scales slightly on `:active`, so the row under the finger was drawn off
+   the pixel grid for the whole drag. A touch that becomes a scroll now
+   releases `:active`, as in a browser.
+
+The frame rate did not change: the same flings and drags measured 33 to 34
+frames a second after the fix.
+
 ### Injected touches
 
 Up to Android 11, `adb shell input swipe` sends touchscreen events with no

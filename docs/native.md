@@ -74,8 +74,9 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   `dx build --android --renderer native --target armv7-linux-androideabi`
   (its `Dioxus.toml` and `MainActivity.kt.hbs`) and runs on a Galaxy Tab A
   (Android 11, Mali-G71): the gallery draws, lists scroll and fling under a
-  finger, sheets, selects and toggles animate. It is even but at half the
-  display's rate, about 34 frames a second; the numbers and what is in the
+  finger, sheets, selects and toggles animate, without flicker (list
+  separators used to vanish and shimmer; fixed in the engine). It is even
+  but at half the display's rate, about 34 frames a second; the numbers and what is in the
   way of 60 are in [native-performance.md](native-performance.md).
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
