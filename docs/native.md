@@ -75,17 +75,44 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   (its `Dioxus.toml` and `MainActivity.kt.hbs`) and runs on a Galaxy Tab A
   (Android 11, Mali-G71): the gallery draws, lists scroll and fling under a
   finger, sheets, selects and toggles animate, without flicker (list
-  separators used to vanish and shimmer; fixed in the engine). It is even
-  but at half the display's rate, about 34 frames a second; the numbers and what is in the
-  way of 60 are in [native-performance.md](native-performance.md).
+  separators used to vanish and shimmer; fixed in the engine). Lists scroll
+  at 60 frames a second there and toggle and sheet transitions at about 50;
+  the numbers and what is in the way are in
+  [native-performance.md](native-performance.md).
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
 - **Infinite scroll.** The sentinel is stretched by its threshold towards
   the list and its `onvisible`, which the Blitz fork now fires, asks for the
   next page (`infinite_scroll.js`, `src/native/infinite.rs`).
-- **Not started:** swipe rows, reorder, horizontal strips, the rating, clock
-  and wheel pickers, system Back, the keyboard inset of sheets, and iOS.
+- **Android, as a platform (checked on the emulator, 2026-12-06).** Every
+  gallery page draws and works on an Android 15 emulator shaped like the
+  tablet. What Android's `NativeActivity` leaves out, Blitz now supplies
+  through its activity (`blitz-shell/android/MainActivity.kt` in the fork,
+  copied here as `native/MainActivity.kt.hbs`):
+  - The app draws edge to edge. A page with `viewport-fit=cover`, which
+    `AppWrapper` asks for, is told where the system's bars are through
+    `env(safe-area-inset-*)`; any other page is kept clear of them.
+  - The soft keyboard types: the activity gives it an input connection, so
+    composing, suggestions and corrections work, not only key events. While
+    the keyboard is open the page fits above it, and a focused field is
+    scrolled into view above it.
+  - Android's Back closes the open sheet, dialog or menu. With none open, the
+    app goes to the background.
+  - Rotation relays the page out and keeps its state.
+- **Since found on the emulator and fixed in the engine:**
+  - Range sliders draw and drag. Their track, fill and thumb are styled by
+    the slider pseudo-elements pages already write.
+  - A box with a `z-index` stays inside the scroll box or `overflow: hidden`
+    box it is in: the sticky first column of a table used to hang out below
+    it.
+  - An image served through a redirect loads.
+  - Images load over HTTPS on Android (rustls instead of OpenSSL).
+  - A slider or checkbox pressed with a finger shows no focus ring
+    (`:focus-visible`).
+- **Not started:** swipe rows, reorder, horizontal strips, the rating and
+  clock pickers, the wheel picker's tilt (Blitz has no scroll-driven
+  animations or 3D transforms yet: the wheels work, flat), and iOS.
 
 ## Smoothness
 

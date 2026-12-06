@@ -224,6 +224,15 @@ not appear), and scrolling, toggles and sheets all run at 60 there.
 | 2026-12-06 | Blitz `735886d0c` | toggle switching (3 passes) | 59.8 | 0% | 17.0 / 22.1 / 22.1 |
 | | | select list opening as a sheet (2 passes) | 60.0 | 0% | 17.1 / 18.8 / 20.5 |
 | | | select list closing (1 pass) | 60.0 | 0% | 16.8 / 19.0 / 19.7 |
+| 2026-12-06 | Blitz `9a2f43e97` (edge to edge) | toggle switching (3 passes) | 59.9–60.2 | 0% | 16.7–17.2 / 18.6–20.8 / 22.0 |
+| | | select sheet opened, then closed with Back (3 passes) | 60.0–60.2 | 0% | 16.6 / 20.0–20.4 / 22.1–24.2 |
+| | | long list, fast swipe down and up (2 passes each) | 59.4–60.1 | 0–2% | 16.6–16.9 / 18.6–20.3 / 20.1–35.8 |
+| | | long list, slow drag with no fling (2 passes) | 58.6–59.5 | 3% | 16.7 / 19.6–21.8 / 36.6–49.5 |
+| | | range slider dragged across (`step: 5`) | 20.8 | 65% | 49.5 / 65 / 72 |
+
+The slider's 20.8 is not slowness: its demo steps by 5, so the thumb moves
+on every third finger move (they arrive at 60 Hz), and a frame is drawn
+only when it does, as in a browser. Each of those frames takes 4–6 ms.
 
 The tablet's transitions at about 50 frames a second are therefore its own:
 the engine's work for a toggle is small even on its CPU (0.4 ms of style for
