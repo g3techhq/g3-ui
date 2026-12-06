@@ -32,6 +32,7 @@ blitz-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default
     "system-fonts",
     "text-transform-icu",
     "floats",
+    "image-formats",
 ] }
 blitz-html = { git = "https://github.com/Gateway3B/blitz", branch = "g3" }
 blitz-paint = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, features = ["svg-native"] }
@@ -43,6 +44,7 @@ dioxus-native-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3" 
 dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", optional = true, default-features = false, features = [
     "accessibility",
     "html",
+    "image-formats",
     "svg-native",
     "system-fonts",
     "text-transform-icu",

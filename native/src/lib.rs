@@ -87,6 +87,18 @@ pub fn mount(
     mode: ComponentMode,
     screen: Screen,
 ) -> Harness<DioxusDocument> {
+    mount_with_net(render, mode, screen, None)
+}
+
+/// [`mount`] with something to answer the document's requests (images):
+/// without one nothing it asks for ever arrives. URLs resolve against
+/// `http://example.com/`.
+pub fn mount_with_net(
+    render: fn() -> Element,
+    mode: ComponentMode,
+    screen: Screen,
+    net: Option<Arc<dyn blitz_traits::net::NetProvider>>,
+) -> Harness<DioxusDocument> {
     let vdom = VirtualDom::new_with_props(DemoPage, DemoPageProps { render, mode });
     let mut document = DioxusDocument::new(
         vdom,
@@ -98,6 +110,8 @@ pub fn mount(
                 ColorScheme::Light,
             )),
             html_parser_provider: Some(Arc::new(HtmlProvider)),
+            base_url: net.is_some().then(|| "http://example.com/".to_string()),
+            net_provider: net,
             // Inline SVG from the DOM, so the stylesheet reaches icons.
             native_svg: Some(true),
             ..Default::default()

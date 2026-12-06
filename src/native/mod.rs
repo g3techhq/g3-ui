@@ -17,6 +17,8 @@ mod place;
 mod query;
 #[cfg(feature = "native")]
 mod sheet;
+#[cfg(feature = "native")]
+mod tabs;
 
 /// How often an open overlay is placed again, in case what it is placed
 /// against has moved: once a frame.
@@ -72,6 +74,42 @@ pub(crate) fn use_sheet_drag(
     #[cfg(not(feature = "native"))]
     {
         let _ = (sheet, handle, detents, dismiss, send);
+        Vec::new()
+    }
+}
+
+/// The listeners that let a horizontal touch swipe across a `Tabs` select
+/// the adjacent tab (`tabs.js` in Rust), to spread into its root element.
+/// Empty in a web view, where the script does it.
+pub(crate) fn use_tabs_swipe(root_id: &str) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        use_hook(|| tabs::swipe_listeners(dom, root_id.to_string()))
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = root_id;
+        Vec::new()
+    }
+}
+
+/// Listeners for an `img` that call `settled` with whether it loaded, to
+/// spread into its attributes. Only attached on Dioxus Native: in a web view
+/// `img.js` marks every image from inside the page, since a Rust handler per
+/// image would hold up painting there.
+pub(crate) fn on_image_settled(settled: impl FnMut(bool) + Clone + 'static) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let (mut loaded, mut failed) = (settled.clone(), settled);
+        vec![
+            listener("onload", move |_: Event<ImageData>| loaded(true)),
+            listener("onerror", move |_: Event<ImageData>| failed(false)),
+        ]
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = settled;
         Vec::new()
     }
 }

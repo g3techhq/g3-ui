@@ -136,6 +136,7 @@ pub fn Tabs<T: Clone + PartialEq + Hash + 'static>(
     use_context_provider(|| TabsMode(tab_mode));
     use_page_script(TABS_SCRIPT);
     let swipe = swipe.unwrap_or(false);
+    let swipe_listeners = crate::native::use_tabs_swipe(&id);
 
     rsx! {
         div {
@@ -144,6 +145,7 @@ pub fn Tabs<T: Clone + PartialEq + Hash + 'static>(
             "data-animated": animated.to_string(),
             "data-direction": "forward",
             "data-swipe": swipe.to_string(),
+            ..swipe_listeners,
             {children}
         }
     }

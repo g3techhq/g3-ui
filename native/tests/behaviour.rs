@@ -561,3 +561,137 @@ fn tooltip_describes_its_trigger() {
     settle(page, &runtime, 50);
     assert_eq!(attr(page, "#export", "aria-describedby"), "tip");
 }
+
+/// Answers `*.png` with a 1x1 PNG and fails everything else.
+struct Images;
+
+impl blitz_traits::net::NetProvider for Images {
+    fn fetch(
+        &self,
+        _doc_id: usize,
+        request: blitz_traits::net::Request,
+        handler: Box<dyn blitz_traits::net::NetHandler>,
+    ) {
+        const PNG: &[u8] = &[
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 11, 73, 68, 65, 84, 120, 156, 99, 248, 15, 4,
+            0, 9, 251, 3, 253, 251, 94, 107, 43, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+        ];
+        let url = request.url.to_string();
+        if url.ends_with(".png") {
+            handler.bytes(url, PNG.to_vec().into());
+        } else {
+            handler.error(url, "404".into());
+        }
+    }
+}
+
+/// One image that loads and one that does not.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn Pictures() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    rsx! {
+        Img { class: "good", src: "photo.png", alt: "A photo" }
+        Img { class: "bad", src: "missing.jpg", alt: "Nothing" }
+    }
+}
+
+/// What `img.js` does in a web view: the wrapper says whether its image
+/// loaded, from the image's own `load` and `error` events.
+#[test]
+fn img_marks_its_wrapper_loaded_or_failed() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount_with_net(
+        Pictures,
+        ComponentMode::Ios,
+        g3_ui_native::Screen::default(),
+        Some(std::sync::Arc::new(Images)),
+    );
+    settle(page, &runtime, 50);
+    assert_eq!(attr(page, ".g3-img.good", "data-state"), "loaded");
+    assert_eq!(attr(page, ".g3-img.bad", "data-state"), "error");
+}
+
+/// Three tabs that a swipe can move between.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn SwipeTabs() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    let value = use_signal(|| 0_u8);
+
+    rsx! {
+        Tabs { value, swipe: true,
+            TabList {
+                Tab { value: 0_u8, "One" }
+                Tab { value: 1_u8, "Two" }
+                Tab { value: 2_u8, "Three" }
+            }
+            TabPanel { value: 0_u8, div { style: "height: 300px", "First" } }
+            TabPanel { value: 1_u8, div { style: "height: 300px", "Second" } }
+            TabPanel { value: 2_u8, div { style: "height: 300px", "Third" } }
+        }
+    }
+}
+
+/// What `tabs.js` does in a web view: a horizontal touch swipe on the panel
+/// selects the next tab, a vertical one and a short one do not, and a mouse
+/// drag is not a swipe.
+#[test]
+fn tabs_follow_a_horizontal_swipe() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount(
+        SwipeTabs,
+        ComponentMode::Ios,
+        g3_ui_native::Screen::default(),
+    );
+    let selected = |page: &Harness<DioxusDocument>| {
+        (1..=3)
+            .find(|index| {
+                attr(
+                    page,
+                    &format!("[role=tab]:nth-child({index})"),
+                    "aria-selected",
+                ) == "true"
+            })
+            .expect("a selected tab")
+    };
+    let mut swipe = |page: &mut Harness<DioxusDocument>, dx: f32, dy: f32| {
+        let (x, y) = (200.0, 250.0);
+        page.touch_down(0, x, y);
+        for step in 1..=4 {
+            let part = step as f32 / 4.0;
+            page.touch_move(0, x + dx * part, y + dy * part);
+        }
+        page.touch_up(0, x + dx, y + dy);
+        settle(page, &runtime, 400);
+    };
+    assert_eq!(selected(page), 1);
+
+    swipe(page, -120.0, 6.0);
+    assert_eq!(
+        selected(page),
+        2,
+        "a swipe towards the start selects the next tab"
+    );
+    swipe(page, -30.0, 0.0);
+    assert_eq!(selected(page), 2, "a short swipe selects nothing");
+    swipe(page, -40.0, 160.0);
+    assert_eq!(selected(page), 2, "a vertical drag selects nothing");
+    swipe(page, 120.0, 0.0);
+    assert_eq!(
+        selected(page),
+        1,
+        "a swipe towards the end selects the previous tab"
+    );
+    swipe(page, 120.0, 0.0);
+    assert_eq!(selected(page), 1, "there is no tab before the first");
+
+    page.drag((200.0, 250.0), (60.0, 250.0), 4);
+    settle(page, &runtime, 400);
+    assert_eq!(selected(page), 1, "a mouse drag is not a swipe");
+}

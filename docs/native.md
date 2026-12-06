@@ -53,7 +53,13 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Gestures.** A bottom sheet follows a drag on its handle, settles on the
   nearest detent or closes, and a tap on the handle steps through the
   detents: `sheet.js` in Rust (`src/native/sheet.rs`), the first gesture and
-  the pattern for the rest.
+  the pattern for the rest. A horizontal touch swipe across `Tabs` selects
+  the adjacent tab (`tabs.js`, `src/native/tabs.rs`).
+- **Images and tooltips.** `Img` marks its wrapper loaded or failed from the
+  image's own `load` and `error` events, which the Blitz fork now fires, and
+  a tooltip is linked to its trigger with `aria-describedby`. An app that
+  disables the renderer's default features needs `image-formats` to decode
+  PNG, JPEG, GIF and WebP.
 - **The `native` feature** does this so far: `AppWrapper` inlines the
   stylesheet (there is no asset server to link it from), sets the theme's
   page color and scheme on the root element, and gives the library a handle
@@ -71,9 +77,8 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Not compared with Chrome yet:** open overlays. The parity pages are
   static, so the comparison stops at first paint; the pictures of open
   sheets, menus and selects were checked by eye.
-- **Not started:** image states (Blitz is getting `load` and
-  `error` events for them), infinite scroll (it wants `onvisible` in Blitz), the other gesture scripts and the pickers below,
-  and iOS.
+- **Not started:** infinite scroll (it wants `onvisible`, which Blitz is
+  getting), the other gesture scripts and the pickers below, and iOS.
 
 ## Comparing against Chrome
 
@@ -137,7 +142,12 @@ only on native (`native::listener`): there a handler per pointer move costs
 nothing, where in a web view it is a round trip per move. They write the
 same attributes and custom properties the script writes, so the stylesheet
 does not know the difference, and report the outcome through the callback
-the script's messages go to.
+the script's messages go to. A gesture that ends by activating an element
+calls the document's `click`, as a script calls `element.click()`.
+
+Scripts that run once for the whole page (`use_page_script`: tabs, images,
+swipe rows) are not started on native; each component attaches its own
+listeners instead.
 
 A script that follows the page (`layers.js` and `popover.js` listen for
 every scroll and resize) becomes a task that runs once a frame while the

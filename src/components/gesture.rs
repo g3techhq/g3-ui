@@ -92,7 +92,13 @@ pub(crate) fn use_page_script(script: GestureScript) {
             .unwrap_or_else(|| provide_root_context(GestureBridge::default()))
     });
 
-    use_effect(move || bridge.start(script));
+    use_effect(move || {
+        // Dioxus Native has no page to run a script in: each one has a Rust
+        // counterpart in `crate::native`.
+        if !crate::native::NATIVE {
+            bridge.start(script);
+        }
+    });
 }
 
 /// Starts `script` (see [`use_page_script`]) and registers `handler` for

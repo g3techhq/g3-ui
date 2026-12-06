@@ -67,6 +67,20 @@ pub fn Img(
     } else {
         "lazy"
     };
+    // Dioxus Native has the image's own events instead of the script: which
+    // `src` settled, and how. Never written in a web view, so the markup
+    // there stays "loading" for the script to change.
+    let mut settled = use_signal(|| None::<(String, bool)>);
+    let state = match &*settled.read() {
+        Some((settled_src, loaded)) if *settled_src == src => {
+            if *loaded {
+                "loaded"
+            } else {
+                "error"
+            }
+        }
+        _ => "loading",
+    };
 
     rsx! {
         // Keyed by `src`, so a new image gets a new wrapper that starts at
@@ -76,13 +90,14 @@ pub fn Img(
             span {
                 key: "{src}",
                 class: cls.clone(),
-                "data-state": "loading",
+                "data-state": state,
                 style: style.clone(),
                 img {
-                    src,
+                    src: src.clone(),
                     alt: alt.clone(),
                     loading,
                     decoding: "async",
+                    ..crate::native::on_image_settled(move |loaded| settled.set(Some((src.clone(), loaded)))),
                 }
                 if let Some(fallback) = fallback.clone() {
                     span { class: "g3-img-fallback", {fallback} }
