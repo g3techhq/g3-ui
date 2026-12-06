@@ -21,11 +21,15 @@ cargo run --release --bin frames                      # in native/
 # On an Android device, from adb (the screen can be off).
 cargo build --release --bin frames --target armv7-linux-androideabi   # NDK linker set, as dx sets it
 adb push target/armv7-linux-androideabi/release/frames /data/local/tmp/g3-frames
-adb shell "chmod 755 /data/local/tmp/g3-frames && /data/local/tmp/g3-frames --width 500 --height 800 --scale 2.4"
+adb shell "chmod 755 /data/local/tmp/g3-frames && /data/local/tmp/g3-frames --width 800 --height 1280 --scale 1.5"
 ```
 
 `moved` in its table is how many frames drew something different from the
-one before: a scenario that does not move is not being measured.
+one before: a scenario that does not move is not being measured. `layers`
+is the most offscreen layers one frame pushed and the share of the screen
+they covered: each is drawn twice on the GPU, which a phone feels (the
+Galaxy Tab A's GPU took 28 ms a frame with one the size of the screen, 14
+without).
 
 **What reaches the screen**, on a device: `g3/tools/smoothness.mjs` in the
 Blitz fork. It performs a gesture with `adb` and reads from the compositor

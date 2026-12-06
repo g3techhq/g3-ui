@@ -72,6 +72,7 @@ dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", opt
 # the two must agree on the types they share.
 anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875" }
 anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875", features = ["multithreading"] }
+kurbo = "0.13"
 peniko = "0.6.0"
 png = "0.18"
 # Timers in components need a runtime to be entered, as Dioxus Native's own

@@ -17,6 +17,8 @@
 //! the CPU is the one that matters.
 
 use anyrender::Scene;
+use anyrender::recording::RenderCommand;
+use kurbo::Shape as _;
 use blitz_paint::paint_scene;
 use blitz_test_harness::Harness;
 use dioxus::prelude::Element;
@@ -256,14 +258,15 @@ fn main() {
         std::env::consts::ARCH,
     );
     println!(
-        "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6}",
+        "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13}",
         "scenario",
         "frames",
         "moved",
         "update med/p95/max",
         "paint med/p95/max",
         "frame med/p95/max",
-        ">16.7"
+        ">16.7",
+        "layers n/area"
     );
 
     let mut json = String::from("[");
@@ -287,6 +290,10 @@ fn main() {
         // paint of the page.
         let mut last = paint(&mut page, options.screen.scale, width, height);
         let mut moved = 0;
+        // The most offscreen layers in one frame, and the most of the screen they
+        // covered (summed): each is drawn twice on the GPU, once into the layer and
+        // once onto what is under it.
+        let (mut most_layers, mut most_cover) = (0, 0.0_f64);
 
         let mut frames = Vec::with_capacity(scenario.frames);
         for index in 0..scenario.frames {
@@ -303,6 +310,9 @@ fn main() {
             if scene != last {
                 moved += 1;
             }
+            let (layers, cover) = layer_cover(&scene, width, height);
+            most_layers = most_layers.max(layers);
+            most_cover = most_cover.max(cover);
             last = scene;
         }
 
@@ -320,14 +330,15 @@ fn main() {
             )
         };
         println!(
-            "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6}",
+            "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13}",
             scenario.name,
             frames.len(),
             moved,
             triple(&update),
             triple(&painted),
             triple(&whole),
-            over
+            over,
+            format!("{most_layers}/{:.0}%", most_cover * 100.0)
         );
 
         if json.len() > 1 {
@@ -349,6 +360,22 @@ fn main() {
         std::fs::write(&path, json).expect("write the JSON");
         println!("frames written to {path}");
     }
+}
+
+/// How many offscreen layers a scene pushes, and the share of the screen
+/// their clips cover, summed.
+fn layer_cover(scene: &Scene, width: u32, height: u32) -> (usize, f64) {
+    let screen = kurbo::Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
+    let mut count = 0;
+    let mut area = 0.0;
+    for command in &scene.commands {
+        if let RenderCommand::PushLayer(layer) = command {
+            count += 1;
+            let bounds = layer.transform.transform_rect_bbox(layer.clip.bounding_box());
+            area += bounds.intersect(screen).area();
+        }
+    }
+    (count, area / screen.area())
 }
 
 /// Build the scene of the page as it is now.
