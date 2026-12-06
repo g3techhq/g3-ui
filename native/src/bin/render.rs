@@ -3,8 +3,12 @@
 //!
 //! ```sh
 //! cargo run --release --bin render -- target/native-gallery [--width 390]
-//!     [--height 844] [--scale 1] [--filter text]
+//!     [--height 844] [--scale 1] [--filter text] [--click selector]
 //! ```
+//!
+//! `--click` clicks the first element matching the selector on each page and
+//! lets a second pass before painting, to render an overlay open (repeat it
+//! for a sequence of clicks).
 //!
 //! Writes `<name>.<mode>.png` and `<name>.<mode>.rects.json` (one `[depth,
 //! tag, id, class, x, y, width, height, font-size]` per element), the same
@@ -17,7 +21,7 @@ use anyrender_vello_cpu::VelloCpuImageRenderer;
 use blitz_dom::{BaseDocument, local_name, util::Color};
 use blitz_paint::paint_scene;
 use g3_ui::{ComponentMode, component_playground_demos};
-use g3_ui_native::{Screen, mount, runtime, slug};
+use g3_ui_native::{Screen, mount, runtime, settle, slug};
 use peniko::{Fill, kurbo::Rect};
 use std::{fs, fs::File, path::PathBuf, time::Instant};
 
@@ -27,6 +31,7 @@ struct Options {
     height: u32,
     scale: f32,
     filter: String,
+    clicks: Vec<String>,
 }
 
 fn options() -> Options {
@@ -36,6 +41,7 @@ fn options() -> Options {
         height: 844,
         scale: 1.0,
         filter: String::new(),
+        clicks: Vec::new(),
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -48,6 +54,7 @@ fn options() -> Options {
             "--height" => options.height = value("--height").parse().expect("--height"),
             "--scale" => options.scale = value("--scale").parse().expect("--scale"),
             "--filter" => options.filter = value("--filter"),
+            "--click" => options.clicks.push(value("--click")),
             _ => options.out = arg.into(),
         }
     }
@@ -80,6 +87,12 @@ fn main() {
                     scale: options.scale,
                 },
             );
+            for selector in &options.clicks {
+                if harness.query(selector).is_some() {
+                    harness.click(selector);
+                    settle(&mut harness, &runtime, 1000);
+                }
+            }
 
             let buffer = render_to_buffer::<VelloCpuImageRenderer, _>(
                 |scene| {

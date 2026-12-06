@@ -123,10 +123,28 @@ pub fn mount_demo(name: &str, mode: ComponentMode) -> Harness<DioxusDocument> {
 }
 
 /// A Tokio runtime for headless documents. Enter it (`let _entered =
-/// runtime.enter();`) before mounting.
+/// runtime.enter();`) before mounting. Its clock is virtual: timers fire when
+/// [`settle`] moves it, not as the wall clock passes.
 pub fn runtime() -> tokio::runtime::Runtime {
     tokio::runtime::Builder::new_current_thread()
         .enable_time()
+        .start_paused(true)
         .build()
         .expect("a Tokio runtime")
+}
+
+/// Let `millis` of timers pass (exit delays, the wait before focus moves) and
+/// the document take up what they did, a frame's worth at a time.
+pub fn settle(page: &mut Harness<DioxusDocument>, runtime: &tokio::runtime::Runtime, millis: u64) {
+    let mut left = millis;
+    loop {
+        page.tick(0.016);
+        if left == 0 {
+            break;
+        }
+        let step = left.min(16);
+        runtime.block_on(tokio::time::sleep(std::time::Duration::from_millis(step)));
+        left -= step;
+    }
+    page.tick(0.016);
 }

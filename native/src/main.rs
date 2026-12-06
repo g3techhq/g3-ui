@@ -1,7 +1,7 @@
 //! The playground demos in a Dioxus Native window.
 //!
 //! ```sh
-//! cargo run --features window
+//! cargo run --features native
 //! ```
 
 use dioxus::prelude::*;
@@ -15,6 +15,14 @@ fn main() {
         vec![],
         vec![Box::new(Config::new().with_native_svg(true))],
     );
+}
+
+/// Android starts a native activity here rather than at `main`.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub fn android_main(android_app: dioxus_native::AndroidApp) {
+    dioxus_native::set_android_app(android_app);
+    main();
 }
 
 #[allow(non_snake_case, reason = "A Dioxus component.")]

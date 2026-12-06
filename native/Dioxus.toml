@@ -1,0 +1,3 @@
+[application]
+# A NativeActivity: Dioxus Native draws the window itself, with no web view.
+android_main_activity = "MainActivity.kt.hbs"
