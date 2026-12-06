@@ -24,7 +24,7 @@ use blitz_test_harness::Harness;
 use dioxus::prelude::Element;
 use dioxus_native_dom::DioxusDocument;
 use g3_ui::{ComponentMode, component_playground_demos};
-use g3_ui_native::{Screen, mount, runtime, scenes, slug};
+use g3_ui_native::{Screen, gallery, mount, mount_page, runtime, scenes, slug};
 use std::time::{Duration, Instant};
 
 type Page = Harness<DioxusDocument>;
@@ -47,6 +47,8 @@ struct Scenario {
 enum PageSource {
     Demo(&'static str),
     Scene(fn() -> Element),
+    /// The whole gallery, as the app shows it.
+    Gallery,
 }
 
 fn nothing(_: &mut Page) {}
@@ -163,6 +165,19 @@ fn scenarios() -> Vec<Scenario> {
             frames: 30,
         },
         Scenario {
+            name: "gallery-toggle",
+            what: "a switch sliding over, in the whole gallery",
+            page: PageSource::Gallery,
+            setup: |page| {
+                page.click("[data-page=Toggle]");
+                for _ in 0..30 {
+                    page.tick(1.0 / 60.0);
+                }
+            },
+            step: click_then_animate!("[role=switch]"),
+            frames: 20,
+        },
+        Scenario {
             name: "toggle",
             what: "a switch sliding over",
             page: PageSource::Demo("toggle"),
@@ -274,17 +289,18 @@ fn main() {
         if !scenario.name.contains(&options.filter) {
             continue;
         }
-        let render = match scenario.page {
-            PageSource::Scene(render) => render,
+        let mut page = match scenario.page {
+            PageSource::Scene(render) => mount(render, ComponentMode::Md, options.screen),
             PageSource::Demo(name) => {
-                demos
+                let render = demos
                     .iter()
                     .find(|demo| slug(demo.descriptor.name) == name)
                     .unwrap_or_else(|| panic!("no playground demo called {name}"))
-                    .render
+                    .render;
+                mount(render, ComponentMode::Md, options.screen)
             }
+            PageSource::Gallery => mount_page(gallery::Gallery, options.screen),
         };
-        let mut page = mount(render, ComponentMode::Md, options.screen);
         (scenario.setup)(&mut page);
         // A frame that is not timed, so the first timed one is not the first
         // paint of the page.
