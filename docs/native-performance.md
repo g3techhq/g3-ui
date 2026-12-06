@@ -202,6 +202,37 @@ and there are no prebuilt binaries for the target).
   front; the second brings the gallery up. Not looked into.
 - A mouse drag on the list selects text (correct for a mouse).
 
+### Android emulator (when the tablet is not at hand)
+
+An AVD shaped like the Galaxy Tab A, `G3_Native_TabA` (the installed API 35
+x86_64 image, 1200x1920 at 240 dpi). The image runs 64-bit apps only, so the
+APK is built for `x86_64-linux-android`; the pinned 1.99.1 toolchain lacks
+that target and the installed nightly builds it:
+
+```sh
+RUSTUP_TOOLCHAIN=nightly dx build --android --renderer native --target x86_64-linux-android --release
+```
+
+What it can show: whether things work, how many frames an animation draws,
+the CPU phases, and `smoothness.mjs` (`--serial emulator-5554`). What it
+cannot: anything about the tablet's speed. It runs on the PC's CPU and GPU
+(the `gpu:` timestamps read 0.1 ms), it is 64-bit (the 32-bit bugs above do
+not appear), and scrolling, toggles and sheets all run at 60 there.
+
+| Date | Build | What | fps | missed | frame ms |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | Blitz `735886d0c` | toggle switching (3 passes) | 59.8 | 0% | 17.0 / 22.1 / 22.1 |
+| | | select list opening as a sheet (2 passes) | 60.0 | 0% | 17.1 / 18.8 / 20.5 |
+| | | select list closing (1 pass) | 60.0 | 0% | 16.8 / 19.0 / 19.7 |
+
+The tablet's transitions at about 50 frames a second are therefore its own:
+the engine's work for a toggle is small even on its CPU (0.4 ms of style for
+the click on this PC, 0.13 ms a frame after), so the long frames are the
+whole-screen scene and the GPU, or their clocks rising from idle. A sheet's
+fading scrim no longer draws an offscreen layer (Blitz `735886d0c`), which
+was most of the screen twice on its GPU; that has not been measured on the
+tablet yet.
+
 ### Flicker while scrolling, Galaxy Tab A (fixed 2026-12-06)
 
 Seen by eye while scrolling the long list; found and checked with screen
