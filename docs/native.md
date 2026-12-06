@@ -34,8 +34,11 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 - **Known differences left:** a table narrower than its columns reports its
   container's width, the picker wheel's 3D transform, and SVG shapes report
   no client rect.
-- **Not started:** a `native` feature in the library, the Rust counterparts
-  of the scripts, and anything on Android or iOS.
+- **The `native` feature** exists and does two things so far: `AppWrapper`
+  inlines the stylesheet (there is no asset server to link it from) and the
+  shell's and `LayoutScope`'s width class comes from the renderer's resize
+  event instead of `responsive.js`.
+- **Not started:** the other scripts below, and anything on Android or iOS.
 
 ## Comparing against Chrome
 
@@ -91,5 +94,26 @@ would be too slow (see `AGENTS.md`).
 | `tooltip.js` | 32 | Tooltips on their anchor |
 | `responsive.js` | 18 | Reports the app shell's width |
 
-Order of work: the ones every page uses (`layers`, `focus`, `popover`,
-`responsive`), then gestures, then the pickers.
+Order of work: the ones every page uses (`responsive`, done; `layers`,
+`focus`, `popover`), then gestures, then the pickers.
+
+### How a script is replaced
+
+`src/native.rs` holds the native side. A component keeps one body for every
+renderer:
+
+- its script is started with `native::web_script(|| ...)`, which is `None`
+  under `native`, so `use_dom_script` starts nothing there;
+- listeners that only native needs are spread into the element
+  (`..native::on_width(...)`), because in a web view every Rust event handler
+  is a round trip that holds up painting, and the list is empty there;
+- anything that needs the document itself goes through the element's
+  `NodeHandle` (`dioxus-native-dom`), which reaches Blitz's document: client
+  rects, focus, scroll offsets, pointer capture, and the popover top layer.
+
+Overlays wait on the last of those: every sheet, popover and toast sits in a
+`popover="manual"` layer that `layers.js` opens with `showPopover()`. Blitz
+is getting the top layer and a `show_popover` of its own.
+
+Each replacement gets a test in `native/tests/behaviour.rs` that mounts the
+component and acts on it.

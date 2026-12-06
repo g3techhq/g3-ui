@@ -22,7 +22,7 @@ window = ["dep:dioxus-native"]
 
 [dependencies]
 dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals"] }
-g3-ui = { path = "..", features = ["playground"] }
+g3-ui = { path = "..", features = ["playground", "native"] }
 
 # Blitz, from the g3 fork (Gateway3B/blitz, branch g3).
 blitz-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, features = [

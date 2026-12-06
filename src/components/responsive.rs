@@ -63,12 +63,25 @@ pub fn LayoutScope(
     let mut size = use_signal(LayoutSize::default);
     use_context_provider(|| size);
     super::script::use_dom_script(
-        Some(SIZE_SCRIPT.replace("__ID__", &super::overlay::js_string(&id))),
+        crate::native::web_script(|| {
+            SIZE_SCRIPT.replace("__ID__", &super::overlay::js_string(&id))
+        }),
         move |report: u8| size.set(LayoutSize::from_report(report)),
     );
+    let watch_width = crate::native::on_width(move |width| {
+        let next = LayoutSize::from_report(crate::native::width_report(width));
+        if *size.peek() != next {
+            size.set(next);
+        }
+    });
 
     rsx! {
-        div { id, class: merge_classes("g3-layout-scope", class.as_deref()), {children} }
+        div {
+            id,
+            class: merge_classes("g3-layout-scope", class.as_deref()),
+            ..watch_width,
+            {children}
+        }
     }
 }
 

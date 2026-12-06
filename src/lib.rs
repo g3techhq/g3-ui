@@ -25,6 +25,7 @@ mod theme;
 
 mod theme_reveal;
 
+mod native;
 mod native_head;
 
 pub mod palette;

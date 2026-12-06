@@ -7,7 +7,7 @@
 use dioxus::prelude::*;
 use dioxus_native::Config;
 use g3_ui::{ComponentMode, component_playground_demos};
-use g3_ui_native::{DemoPage, STYLESHEET};
+use g3_ui_native::DemoPage;
 
 fn main() {
     dioxus_native::launch_cfg(
@@ -25,8 +25,7 @@ fn App() -> Element {
     let demo = demos[selected()];
 
     rsx! {
-        style { "{STYLESHEET}" }
-        style { {CHROME} }
+        document::Style { {CHROME} }
         div { class: "native-gallery",
             nav { class: "native-gallery-nav",
                 button {

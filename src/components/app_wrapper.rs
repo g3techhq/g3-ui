@@ -248,20 +248,27 @@ pub fn AppWrapper(
     use_context_provider(|| shell_size);
     let mut layout_size = use_signal(super::responsive::LayoutSize::default);
     use_context_provider(|| layout_size);
+    let mut report_shell_size = move |report: u8| {
+        let next = if report >= 1 {
+            ShellSize::Wide
+        } else {
+            ShellSize::Compact
+        };
+        if *shell_size.peek() != next {
+            shell_size.set(next);
+        }
+        let next = super::responsive::LayoutSize::from_report(report);
+        if *layout_size.peek() != next {
+            layout_size.set(next);
+        }
+    };
     super::script::use_dom_script(
-        Some(SHELL_SIZE_SCRIPT.replace("__ID__", &js_string(&shell_id))),
-        move |report: u8| {
-            let next = if report >= 1 {
-                ShellSize::Wide
-            } else {
-                ShellSize::Compact
-            };
-            if *shell_size.peek() != next {
-                shell_size.set(next);
-            }
-            layout_size.set(super::responsive::LayoutSize::from_report(report));
-        },
+        crate::native::web_script(|| SHELL_SIZE_SCRIPT.replace("__ID__", &js_string(&shell_id))),
+        report_shell_size,
     );
+    let watch_shell_width = crate::native::on_width(move |width| {
+        report_shell_size(crate::native::width_report(width));
+    });
     // Checked before the marker is provided, so only the outermost wrapper
     // claims the document element.
     let is_root_shell = use_hook(|| try_consume_context::<RootShellClaimed>().is_none());
@@ -317,6 +324,7 @@ pub fn AppWrapper(
             "data-g3-bar": bar_attr,
             "data-g3-bar-style": bar_style_attr,
             "data-g3-dynamic-type": dynamic_type.unwrap_or(false).then_some("true"),
+            ..watch_shell_width,
             if let Some(css) = look_css {
                 style { dangerous_inner_html: css }
             }
@@ -377,6 +385,14 @@ fn ViewportMeta() -> Element {
 /// skips re-inserting a link the server already wrote.
 #[component]
 fn StylesheetLink() -> Element {
+    // Dioxus Native has no asset server to fetch a link from: the stylesheet
+    // is part of the binary there.
+    if crate::native::NATIVE {
+        return rsx! {
+            document::Style { {include_str!("../../assets/g3-ui.css")} }
+        };
+    }
+
     rsx! {
         document::Link { rel: "stylesheet", href: UI_CSS }
     }

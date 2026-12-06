@@ -117,3 +117,34 @@ fn input_takes_typed_text() {
         assert!(value.contains('x'), "value is {value:?}");
     });
 }
+
+/// The app shell reports its width class from the renderer's resize event,
+/// which a script does in a web view.
+#[test]
+fn layout_size_follows_the_shell_width() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let demo = g3_ui::component_playground_demos()
+        .into_iter()
+        .find(|demo| demo.descriptor.name == "Responsive")
+        .expect("the Responsive demo");
+    // The demo's layout scope is the page less its padding: 48rem is 768px.
+    for (width, size) in [
+        (390, "compact"),
+        (800, "compact"),
+        (860, "medium"),
+        (1200, "expanded"),
+    ] {
+        let screen = g3_ui_native::Screen {
+            width,
+            height: 844,
+            scale: 1.0,
+        };
+        let page = g3_ui_native::mount(demo.render, ComponentMode::Md, screen);
+        assert_eq!(
+            attr(&page, ".g3-adaptive-layout", "data-size"),
+            size,
+            "at {width}px"
+        );
+    }
+}

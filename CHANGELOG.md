@@ -27,6 +27,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A `native` feature, for rendering with Dioxus Native (Blitz) instead of a
+  browser or a web view. It is early: `AppWrapper` then carries the
+  stylesheet in the binary and reads the shell's width from the renderer, and
+  `LayoutScope` does the same; the other script-driven behaviour (overlays,
+  gestures, pickers) is not ported yet. See `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe
   of that action will say. The swipe script shows it as a bottom toast the
   moment the swipe commits, instead of after the bridge round trip to Rust

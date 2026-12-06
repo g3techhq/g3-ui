@@ -12,9 +12,6 @@ use dioxus_native_dom::DioxusDocument;
 use g3_ui::{AppWrapper, ComponentMode, Theme, component_playground_demos};
 use std::sync::Arc;
 
-/// g3-ui's stylesheet, inlined: there is no asset server to link it from.
-pub const STYLESHEET: &str = include_str!("../../assets/g3-ui.css");
-
 /// One playground demo in the app wrapper.
 #[derive(Clone, Props)]
 pub struct DemoPageProps {
@@ -31,11 +28,11 @@ impl PartialEq for DemoPageProps {
 }
 
 /// The page `examples/ssr_gallery.rs` writes as HTML, as a component: the
-/// stylesheet, then the demo inside `AppWrapper`.
+/// demo inside `AppWrapper`, which brings the stylesheet with it.
 #[allow(non_snake_case, reason = "A Dioxus component.")]
 pub fn DemoPage(props: DemoPageProps) -> Element {
     rsx! {
-        style { "html, body {{ margin: 0; }}\n{STYLESHEET}" }
+        document::Style { "html, body {{ margin: 0; }}" }
         AppWrapper { mode: props.mode, theme: Theme::default_light(), {(props.render)()} }
     }
 }
