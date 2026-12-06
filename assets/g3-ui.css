@@ -98,6 +98,14 @@
     -webkit-font-smoothing: antialiased;
 }
 
+/* Controls use the typeface around them. A browser gives form controls its
+   own font (Arial in Chrome on Windows) unless told otherwise, so a segment or
+   a stepper would not follow the app's font. Only the family: each component
+   sets its own size and weight. */
+:where(button, input, select, textarea):where([class^="g3-"], [class*=" g3-"]) {
+    font-family: inherit;
+}
+
 .g3-app-shell,
 .g3-app-shell * {
     scrollbar-width: none;

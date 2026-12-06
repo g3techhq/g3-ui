@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Every g3-ui control uses the typeface around it. Segments, steppers, chips,
+  navigation items and other buttons that set a size but no family kept the
+  browser's own control font (Arial in Chrome on Windows), so they did not
+  follow an app's font. On Android and iOS the control font is the system
+  font, so apps without a custom font look the same there.
 - `Refresher` claims a downward drag at the top of its scroll area before the
   finger lands (`touch-action: pan-x pan-down`, only while at the top). It
   used to learn of the pull from the first `touchmove`, and on an Android web
