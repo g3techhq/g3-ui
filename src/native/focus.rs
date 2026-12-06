@@ -6,6 +6,7 @@
 //! cycles inside it. When it closes, focus returns to where it was. Surfaces
 //! stack: only the one opened last answers the keyboard.
 
+use super::query::{attr, contains, tag};
 use blitz_dom::{BaseDocument, NodeId};
 use dioxus::prelude::*;
 
@@ -27,31 +28,6 @@ pub(crate) struct FocusSession {
     pub(crate) on_escape: Callback<()>,
     /// What had focus before the surface opened.
     pub(crate) previous: Option<NodeId>,
-}
-
-fn attr(document: &BaseDocument, node: NodeId, name: &str) -> Option<String> {
-    let attrs = document.get_node(node)?.attrs()?;
-    attrs
-        .iter()
-        .find(|attr| *attr.name.local == *name)
-        .map(|attr| attr.value.clone())
-}
-
-fn tag(document: &BaseDocument, node: NodeId) -> Option<String> {
-    let element = document.get_node(node)?.element_data()?;
-    Some(element.name.local.to_string())
-}
-
-/// Whether `node` is `ancestor` or inside it.
-pub(crate) fn contains(document: &BaseDocument, ancestor: NodeId, node: NodeId) -> bool {
-    let mut current = Some(node);
-    while let Some(id) = current {
-        if id == ancestor {
-            return true;
-        }
-        current = document.get_node(id).and_then(|node| node.parent);
-    }
-    false
 }
 
 /// The script's `visible`: enabled, not hidden or inert, and rendered.

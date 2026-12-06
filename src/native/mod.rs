@@ -11,6 +11,15 @@ use dioxus::prelude::*;
 
 #[cfg(feature = "native")]
 mod focus;
+#[cfg(feature = "native")]
+mod place;
+#[cfg(feature = "native")]
+mod query;
+
+/// How often an open overlay is placed again, in case what it is placed
+/// against has moved: once a frame.
+#[cfg(feature = "native")]
+const FRAME: std::time::Duration = std::time::Duration::from_millis(16);
 
 /// Whether this build renders with Dioxus Native rather than in a browser or
 /// a web view.
@@ -219,6 +228,8 @@ impl Dom {
                 let Some(layer) = document.get_element_by_id(id) else {
                     return false;
                 };
+                // Placed before it shows, so its first frame is in the app.
+                place::confine(document, layer, &mut place::Confined::default());
                 if restart && document.is_popover_open(layer) {
                     document.hide_popover(layer);
                 }
@@ -231,6 +242,76 @@ impl Dom {
             let _ = (id, restart);
             false
         }
+    }
+
+    /// Keep the overlay layer with this id inside its app while `alive`
+    /// says it is showing: the page around a device preview can scroll or
+    /// resize under an open sheet. Call from the component that owns it.
+    pub(crate) fn follow_layer(self, id: String, alive: impl Fn() -> bool + 'static) {
+        #[cfg(feature = "native")]
+        spawn(async move {
+            let mut confined = place::Confined::default();
+            while alive() {
+                self.with(|document| {
+                    if let Some(layer) = document.get_element_by_id(&id) {
+                        place::confine(document, layer, &mut confined);
+                    }
+                });
+                dioxus_timers::sleep(FRAME).await;
+            }
+        });
+        #[cfg(not(feature = "native"))]
+        let _ = (id, alive);
+    }
+
+    /// Place the popover panel with this id beside its trigger, as
+    /// `popover.js` does, and keep it there while `alive` says it is open.
+    /// `placement` is the side asked for (`bottom-start`, ...). Call from the
+    /// component that owns it, after its layer has been shown.
+    pub(crate) fn follow_popover(
+        self,
+        id: String,
+        placement: &'static str,
+        alive: impl Fn() -> bool + 'static,
+    ) {
+        #[cfg(feature = "native")]
+        {
+            let mut fitted = place::Fitted::default();
+            let mut fit = move || {
+                self.with(|document| {
+                    if let Some(panel) = document.get_element_by_id(&id) {
+                        place::fit(document, panel, placement, &mut fitted);
+                    }
+                });
+            };
+            // Now, so the panel's first frame is in its place.
+            fit();
+            spawn(async move {
+                loop {
+                    dioxus_timers::sleep(FRAME).await;
+                    if !alive() {
+                        break;
+                    }
+                    fit();
+                }
+            });
+        }
+        #[cfg(not(feature = "native"))]
+        let _ = (id, placement, alive);
+    }
+
+    /// Describe a popover on the control that opens it (`aria-haspopup`,
+    /// `aria-expanded`, `aria-controls`). `anchor_id` is the element that
+    /// wraps the trigger.
+    pub(crate) fn describe_trigger(self, anchor_id: &str, popup: &str, open: bool, panel_id: &str) {
+        #[cfg(feature = "native")]
+        self.with(|document| {
+            if let Some(anchor) = document.get_element_by_id(anchor_id) {
+                place::describe_trigger(document, anchor, popup, open, panel_id);
+            }
+        });
+        #[cfg(not(feature = "native"))]
+        let _ = (anchor_id, popup, open, panel_id);
     }
 
     /// Take the overlay layer with this id out of the top layer.

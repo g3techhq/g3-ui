@@ -180,10 +180,15 @@ fn bottom_sheet_opens_in_the_top_layer_and_closes() {
         page.click(".g3-content .g3-btn");
         // The open animation, then the layer settles.
         wait(page, 500);
+        // The demo's app is a device preview under the demo's controls: the
+        // layer covers the part of it that is in the window, not the window
+        // (`layers.js` in a web view).
         let layer = page.layout_rect(".g3-overlay-layer");
+        let app = page.layout_rect(".g3-playground-device-app");
+        assert!(app.y > 0.0, "the app fills the window: {app:?}");
         assert!(
-            layer.width > 0.0 && layer.height > 0.0,
-            "the layer has no box: {layer:?}"
+            layer.y == app.y && layer.width == app.width && layer.y + layer.height == 844.0,
+            "the layer is not the app's visible box: {layer:?} in {app:?}"
         );
         let sheet = page.layout_rect(".g3-sheet");
         assert!(sheet.height > 100.0, "the sheet has no box: {sheet:?}");
@@ -206,7 +211,7 @@ fn bottom_sheet_opens_in_the_top_layer_and_closes() {
 
         // The backdrop dismisses it, and after the exit the layer is closed:
         // it has no box, and the same point reaches the page again.
-        page.click_at(10.0, 10.0);
+        page.click_at(app.x + 10.0, app.y + 10.0);
         assert_eq!(attr(page, ".g3-sheet", "data-state"), "closed");
         wait(page, 1000);
         let layer = page.layout_rect(".g3-overlay-layer");
@@ -276,4 +281,166 @@ fn bottom_sheet_takes_and_returns_keyboard_focus() {
             "focus did not return to the opener"
         );
     });
+}
+
+/// What `popover.js` does in a web view: a menu opens under its trigger at
+/// the trigger's start edge, and the trigger says what it opens.
+#[test]
+fn menu_opens_beside_its_trigger() {
+    in_both_modes("menu", |page, wait| {
+        let trigger = ".g3-popover-anchor button";
+        assert_eq!(attr(page, trigger, "aria-haspopup"), "menu");
+        assert_eq!(attr(page, trigger, "aria-expanded"), "false");
+        page.click(trigger);
+        wait(page, 400);
+
+        let menu = "[role=menu]";
+        assert_eq!(attr(page, trigger, "aria-expanded"), "true");
+        assert_eq!(attr(page, trigger, "aria-controls"), attr(page, menu, "id"));
+        assert_eq!(attr(page, menu, "data-placement"), "bottom-start");
+        let button = page.layout_rect(trigger);
+        let panel = page.layout_rect(menu);
+        assert!(panel.width >= 12.0 * 16.0, "narrower than 12rem: {panel:?}");
+        assert!(
+            (panel.y - (button.y + button.height + 6.0)).abs() < 1.0,
+            "not 6px under the trigger: {panel:?} under {button:?}"
+        );
+        assert!(
+            (panel.x - button.x).abs() < 1.0,
+            "not at the trigger's start edge: {panel:?} under {button:?}"
+        );
+
+        // The arrow keys move among its items, and Escape closes it.
+        let first = page.focused();
+        page.press(dioxus::prelude::Key::Named(
+            dioxus::prelude::NamedKey::ArrowDown,
+        ));
+        assert_ne!(page.focused(), first, "ArrowDown did not move focus");
+        page.press(dioxus::prelude::Key::Named(
+            dioxus::prelude::NamedKey::Escape,
+        ));
+        wait(page, 400);
+        assert_eq!(attr(page, trigger, "aria-expanded"), "false");
+        assert_eq!(attr(page, trigger, "aria-controls"), "");
+    });
+}
+
+/// A menu whose trigger is low on a tall page, with a plain button that
+/// sets no ARIA attributes of its own.
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn LowMenu() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::prelude::*;
+
+    let mut open = use_signal(|| false);
+
+    rsx! {
+        div { style: "padding: 500px 24px 0",
+            Menu {
+                open,
+                trigger: rsx! {
+                    button { id: "low", onclick: move |_| open.toggle(), "Actions" }
+                },
+                MenuItem { "Rename" }
+                MenuItem { "Duplicate" }
+                MenuItem { "Delete" }
+            }
+        }
+    }
+}
+
+/// With no room under the trigger the menu opens above it, and it moves
+/// there when the window shrinks under an open menu.
+#[test]
+fn menu_flips_above_a_trigger_with_no_room_below() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    for mode in [ComponentMode::Ios, ComponentMode::Md] {
+        let page = &mut g3_ui_native::mount(LowMenu, mode, g3_ui_native::Screen::default());
+        let trigger = "#low";
+        let menu = "[role=menu]";
+        // The trigger is the app's own element: the library describes the
+        // menu on it.
+        assert_eq!(attr(page, trigger, "aria-haspopup"), "menu");
+        assert_eq!(attr(page, trigger, "aria-expanded"), "false");
+        page.click(trigger);
+        settle(page, &runtime, 400);
+        assert_eq!(attr(page, trigger, "aria-expanded"), "true");
+        assert_eq!(attr(page, menu, "data-placement"), "bottom-start");
+
+        let button = page.layout_rect(trigger);
+        let panel = page.layout_rect(menu);
+        // Room for the trigger and half the menu under it.
+        let height = (button.y + button.height + panel.height / 2.0) as u32;
+        page.set_viewport_size(390, height);
+        settle(page, &runtime, 100);
+
+        assert_eq!(attr(page, menu, "data-placement"), "top-start");
+        let button = page.layout_rect(trigger);
+        let panel = page.layout_rect(menu);
+        assert!(
+            (panel.y + panel.height - (button.y - 6.0)).abs() < 1.0,
+            "not 6px above the trigger: {panel:?} above {button:?}"
+        );
+    }
+}
+
+/// A select's list is a bottom sheet in a phone-width app and a dropdown as
+/// wide as its field in a wider one: the stylesheet lays out the first, the
+/// placement code the second.
+#[test]
+fn select_list_is_a_sheet_on_a_phone_and_a_dropdown_on_a_desktop() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let demo = g3_ui::component_playground_demos()
+        .into_iter()
+        .find(|demo| g3_ui_native::slug(demo.descriptor.name) == "select")
+        .expect("the select demo");
+    let trigger = ".g3-content [aria-haspopup=listbox]";
+    let list = "[role=listbox]";
+    for mode in [ComponentMode::Ios, ComponentMode::Md] {
+        let phone = &mut g3_ui_native::mount(demo.render, mode, g3_ui_native::Screen::default());
+        page_click(phone, trigger, &runtime);
+        assert_eq!(attr(phone, list, "data-g3-sheet-layout"), "sheet");
+        let app = phone.layout_rect(".g3-playground-device-app");
+        let panel = phone.layout_rect(list);
+        // The app runs past the bottom of the window, where its layer ends.
+        let bottom = (app.y + app.height).min(844.0);
+        assert!(
+            (panel.y + panel.height - bottom).abs() < 1.0 && (panel.width - app.width).abs() < 1.0,
+            "not a sheet along the app's bottom edge: {panel:?} in {app:?}"
+        );
+
+        let desktop = &mut g3_ui_native::mount(
+            demo.render,
+            mode,
+            g3_ui_native::Screen {
+                width: 1024,
+                height: 700,
+                scale: 1.0,
+            },
+        );
+        page_click(desktop, trigger, &runtime);
+        assert_eq!(attr(desktop, list, "data-g3-sheet-layout"), "popover");
+        assert_eq!(attr(desktop, list, "data-placement"), "bottom-start");
+        let field = desktop.layout_rect(".g3-content .g3-popover-anchor");
+        let panel = desktop.layout_rect(list);
+        assert!(
+            (panel.width - field.width).abs() < 1.0 && (panel.x - field.x).abs() < 1.0,
+            "not as wide as its field: {panel:?} under {field:?}"
+        );
+        assert!(
+            (panel.y - (field.y + field.height + 6.0)).abs() < 1.0,
+            "not 6px under its field: {panel:?} under {field:?}"
+        );
+    }
+}
+
+fn page_click(
+    page: &mut Harness<DioxusDocument>,
+    selector: &str,
+    runtime: &tokio::runtime::Runtime,
+) {
+    page.click(selector);
+    settle(page, runtime, 400);
 }

@@ -36,6 +36,8 @@ pub(crate) fn use_top_layer(open: ReadSignal<bool>, id: String, exit_delay: Dura
     // a close that is reopened within the delay is not hidden when its timer
     // fires.
     let shown = use_hook(|| std::rc::Rc::new(Cell::new((false, 0_u64))));
+    // Which showing of the layer is being kept inside its app.
+    let following = use_hook(|| std::rc::Rc::new(Cell::new(0_u64)));
     use_effect(move || {
         let (open, id, exit_delay) = config();
         let is_open = open();
@@ -45,7 +47,14 @@ pub(crate) fn use_top_layer(open: ReadSignal<bool>, id: String, exit_delay: Dura
             let (was_shown, changes) = shown.get();
             let changes = changes + 1;
             if is_open {
-                shown.set((dom.show_layer(&id, !was_shown), changes));
+                let showing = dom.show_layer(&id, !was_shown);
+                shown.set((showing, changes));
+                if showing && !was_shown {
+                    let token = following.get() + 1;
+                    following.set(token);
+                    let (shown, following) = (shown.clone(), following.clone());
+                    dom.follow_layer(id, move || shown.get().0 && following.get() == token);
+                }
             } else {
                 shown.set((was_shown, changes));
                 if was_shown {

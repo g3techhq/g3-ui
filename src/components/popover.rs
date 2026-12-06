@@ -92,6 +92,7 @@ pub(crate) fn PopoverFrame(
 
     use_overlay_focus_with(open.into(), id.clone(), false, roving, dismiss);
     use_overlay_registration(open.into(), id.clone(), OverlayBack::Blocks, dismiss);
+    let dom = crate::native::Dom::use_dom();
     let layer_id = format!("{id}-layer");
     use_top_layer(
         open.into(),
@@ -123,6 +124,12 @@ pub(crate) fn PopoverFrame(
                 "menu" | "listbox" => role,
                 _ => "dialog",
             };
+            if crate::native::NATIVE {
+                // Runs again once the document can be reached.
+                let _ = dom.is_ready();
+                dom.describe_trigger(&format!("{id}-anchor"), popup, is_open, &id);
+                return;
+            }
             document::eval(
                 &TRIGGER_SCRIPT
                     .replace("__ANCHOR__", &js_string(&format!("{id}-anchor")))
@@ -133,12 +140,30 @@ pub(crate) fn PopoverFrame(
         });
     }
     let is_open = open();
-    let fit = is_open.then(|| {
+    let fit = (is_open && !crate::native::NATIVE).then(|| {
         FIT_SCRIPT
             .replace("__ID__", &js_string(&id))
             .replace("__PLACEMENT__", &js_string(placement.as_str()))
     });
     super::script::use_dom_script::<()>(fit, |_| {});
+    // Dioxus Native places the panel in Rust. Declared after `use_top_layer`,
+    // whose effect has shown the layer by the time this one runs.
+    let fit_config = crate::state::use_synced_signal((id.clone(), placement));
+    let fitting = use_hook(|| std::rc::Rc::new(std::cell::Cell::new(0_u64)));
+    use_effect(move || {
+        let (id, placement) = fit_config();
+        let is_open = open_prop()();
+        if !crate::native::NATIVE {
+            return;
+        }
+        // Each run ends the placing the last one started.
+        let token = fitting.get() + 1;
+        fitting.set(token);
+        if is_open && dom.is_ready() {
+            let fitting = fitting.clone();
+            dom.follow_popover(id, placement.as_str(), move || fitting.get() == token);
+        }
+    });
     let state = if is_open { "open" } else { "closed" };
     let cls = classes([
         "g3-popover",

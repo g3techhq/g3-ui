@@ -32,9 +32,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   done in Rust: the stylesheet is inlined, the shell's width class comes from
   the renderer's resize event, the root element takes the theme's page color
   and scheme, sheets, dialogs, popovers and toasts open in the document's top
-  layer, and an open surface takes keyboard focus, traps Tab, moves among its
-  items with the arrow keys and letters, closes on Escape and returns focus
-  (`focus.js` in Rust). Gestures and pickers are not ported yet. The feature
+  layer and stay inside an app that does not fill the window (`layers.js`), an
+  open surface takes keyboard focus, traps Tab, moves among its items with
+  the arrow keys and letters, closes on Escape and returns focus
+  (`focus.js`), and a menu, popover or select list opens beside its trigger
+  on the side with room, or as a bottom sheet in a narrow app
+  (`popover.js`). Gestures and pickers are not ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe

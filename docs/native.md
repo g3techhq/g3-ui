@@ -36,8 +36,17 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   closes on Escape or a tap on the backdrop, and gives focus back to the
   button that opened it. That is `layers.js` and `focus.js` in Rust
   (`src/native/`), on the popover top layer the Blitz fork now has.
+  The layer stays inside an app that does not fill the window, as the
+  gallery's device previews do not.
   `cargo run --release --bin render -- out --filter bottomsheet --click
   ".g3-content .g3-btn"` in `native/` paints a page after a click.
+- **Menus, popovers and selects.** The panel opens under its trigger at the
+  trigger's start edge, flips above or to the other edge when there is no
+  room, is capped to the room there is, and follows its trigger when the
+  window resizes or the page scrolls; a select's list is a bottom sheet in a
+  phone-width app and a dropdown as wide as its field in a wider one. The
+  trigger gets `aria-haspopup`, `aria-expanded` and `aria-controls`. That is
+  `popover.js` in Rust (`src/native/place.rs`).
 - **Known differences left:** a table narrower than its columns reports its
   container's width, the picker wheel's 3D transform, and SVG shapes report
   no client rect.
@@ -46,14 +55,20 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   page color and scheme on the root element, and gives the library a handle
   on the document; the shell's and `LayoutScope`'s width class comes from the
   renderer's resize event instead of `responsive.js`; overlays use the top
-  layer and the focus rules above; and the three one-line `eval` calls
+  layer, the focus rules and the placement above; and the three one-line `eval` calls
   (calendar focus, year list scrolling, restoring a refused keystroke) go to
   the document directly.
-- **Android.** `native/` is set up as a NativeActivity for
-  `dx build --android --renderer native` (its `Dioxus.toml` and
-  `MainActivity.kt.hbs`); it has not been run on a device yet.
-- **Not started:** popover placement, the gesture scripts and the pickers
-  below, and iOS.
+- **Android.** `native/` builds as a NativeActivity with
+  `dx build --android --renderer native --target armv7-linux-androideabi`
+  (its `Dioxus.toml` and `MainActivity.kt.hbs`), a 30 MB debug APK. On a
+  Galaxy Tab A (Android 11, Mali-G71) it installs, starts and creates its
+  Vulkan surface without an error in the log. What it draws there has not
+  been looked at yet.
+- **Not compared with Chrome yet:** open overlays. The parity pages are
+  static, so the comparison stops at first paint; the pictures of open
+  sheets, menus and selects were checked by eye.
+- **Not started:** tooltips, the gesture scripts and the pickers below, and
+  iOS.
 
 ## Comparing against Chrome
 
@@ -109,8 +124,14 @@ would be too slow (see `AGENTS.md`).
 | `tooltip.js` | 32 | Tooltips on their anchor |
 | `responsive.js` | 18 | Reports the app shell's width |
 
-Order of work: the ones every page uses (`responsive`, `layers` and `focus`
-are done; `popover` and `tooltip` are next), then gestures, then the pickers.
+Order of work: the ones every page uses (`responsive`, `layers`, `focus` and
+`popover` are done; `tooltip` is next), then gestures, then the pickers.
+
+A script that follows the page (`layers.js` and `popover.js` listen for
+every scroll and resize) becomes a task that runs once a frame while the
+overlay is open and returns at once when nothing it measures has moved.
+Where a script reads a size it has just changed, the Rust calls the
+document's `flush_layout` first.
 
 ### How a script is replaced
 
