@@ -660,7 +660,7 @@ fn tabs_follow_a_horizontal_swipe() {
             })
             .expect("a selected tab")
     };
-    let mut swipe = |page: &mut Harness<DioxusDocument>, dx: f32, dy: f32| {
+    let swipe = |page: &mut Harness<DioxusDocument>, dx: f32, dy: f32| {
         let (x, y) = (200.0, 250.0);
         page.touch_down(0, x, y);
         for step in 1..=4 {

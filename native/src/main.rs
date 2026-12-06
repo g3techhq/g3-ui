@@ -27,10 +27,20 @@ pub fn android_main(android_app: dioxus_native::AndroidApp) {
 
 #[allow(non_snake_case, reason = "A Dioxus component.")]
 fn App() -> Element {
-    let demos = use_hook(component_playground_demos);
+    // The screens for timing frames first, then every playground demo.
+    let pages = use_hook(|| {
+        let mut pages: Vec<(&'static str, fn() -> Element)> =
+            vec![("Long list", g3_ui_native::scenes::LongList)];
+        pages.extend(
+            component_playground_demos()
+                .into_iter()
+                .map(|demo| (demo.descriptor.name, demo.render)),
+        );
+        pages
+    });
     let mut selected = use_signal(|| 0_usize);
     let mut mode = use_signal(|| ComponentMode::Md);
-    let demo = demos[selected()];
+    let render = pages[selected()].1;
 
     rsx! {
         document::Style { {CHROME} }
@@ -47,13 +57,13 @@ fn App() -> Element {
                     },
                     "Mode: {mode().as_str()}"
                 }
-                for (index , entry) in demos.iter().enumerate() {
+                for (index , (name , _)) in pages.iter().enumerate() {
                     button {
-                        key: "{entry.descriptor.name}",
+                        key: "{name}",
                         class: "native-gallery-link",
                         "aria-current": if index == selected() { "page" },
                         onclick: move |_| selected.set(index),
-                        "{entry.descriptor.name}"
+                        "{name}"
                     }
                 }
             }
@@ -61,7 +71,7 @@ fn App() -> Element {
                 // Remount on a change of demo or mode, as a route change would.
                 {
                     rsx! {
-                        DemoPage { key: "{selected()}-{mode().as_str()}", render: demo.render, mode: mode() }
+                        DemoPage { key: "{selected()}-{mode().as_str()}", render, mode: mode() }
                     }
                 }
             }

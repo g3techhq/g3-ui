@@ -3,6 +3,8 @@
 //! The same components and the same stylesheet as the web and web view
 //! builds, driven by Dioxus Native instead of a browser.
 
+pub mod scenes;
+
 use blitz_dom::DocumentConfig;
 use blitz_html::HtmlProvider;
 use blitz_test_harness::Harness;

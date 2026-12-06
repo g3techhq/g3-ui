@@ -11,6 +11,11 @@ name = "g3-ui-native"
 path = "src/main.rs"
 required-features = ["native"]
 
+# Times the frames of scrolling and animations, headlessly.
+[[bin]]
+name = "frames"
+path = "src/bin/frames.rs"
+
 # Renders every playground demo through Dioxus Native without a window.
 [[bin]]
 name = "render"
@@ -21,6 +26,8 @@ default = []
 # The window (and the Android activity). Named as `dx --renderer native`
 # looks for it, so dx turns it on rather than Dioxus's own `native` feature.
 native = ["dep:dioxus-native"]
+# Print how long each phase of a style and layout pass took (to stdout).
+log-phase-times = ["blitz-dom/log-phase-times"]
 
 [dependencies]
 dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals"] }
