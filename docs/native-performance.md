@@ -104,7 +104,7 @@ is shown.
 | | + limits the GPU has | a frame of the list page (see the note) | 8.5 | 86% | 117 / 134 / 134 |
 | | + no wait on the GPU after presenting | the same | 26 | 56% | 34 / 51 / 51 |
 | | + glyph atlas | the same | 34 | 43% | 33 / 35 / 35 |
-| 2026-12-06 | g3-ui `HEAD`, Blitz `d5e4db339`, AnyRender fork `e24d576` | 300-row list, fling up (1000px in 250ms, then it coasts for 1.6s) | 33.4 | 44% | 33.0 / 34.1 / 49.8 |
+| 2026-12-06 | g3-ui `07bc805`, Blitz `d5e4db339`, AnyRender fork `e24d576` | 300-row list, fling up (1000px in 250ms, then it coasts for 1.6s) | 33.4 | 44% | 33.0 / 34.1 / 49.8 |
 | | | fling down | 33.4 | 44% | 33.0 / 34.1 / 34.7 |
 | | | slow drag up (800px in 1.5s) | 33.9 | 44% | 32.6 / 33.5 / 50.0 |
 | | | slow drag down | 33.9 | 44% | 32.9 / 33.4 / 34.6 |
