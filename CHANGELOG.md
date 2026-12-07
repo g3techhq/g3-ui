@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- On Dioxus Native (`native`), an open sheet takes the system's Back before
+  the router does and closes, so Back over a sheet on a page with history no
+  longer navigates away beneath it (`dioxus_native_dom::use_back_handler`).
+
 - Tab stays inside a sheet, dialog or other surface that traps focus when the
   focus is in a text field. Keys in a field were left to the field, Tab
   included, so a surface whose last control was a field let Tab out to the

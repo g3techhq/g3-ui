@@ -11,7 +11,7 @@ use blitz_html::HtmlProvider;
 use blitz_test_harness::Harness;
 use blitz_traits::shell::{ColorScheme, Viewport};
 use dioxus::prelude::*;
-use dioxus_native_dom::DioxusDocument;
+use dioxus_native_dom::{BackHandlers, DioxusDocument};
 use g3_ui::{AppWrapper, ComponentMode, Theme, component_playground_demos};
 use std::sync::Arc;
 
@@ -129,7 +129,42 @@ pub fn mount_with_net(
     screen: Screen,
     net: Option<Arc<dyn blitz_traits::net::NetProvider>>,
 ) -> Harness<DioxusDocument> {
-    let vdom = VirtualDom::new_with_props(DemoPage, DemoPageProps { render, mode });
+    mount_with(render, mode, screen, net, None)
+}
+
+/// Mounts the playground demo of the component called `name` with the Back
+/// handlers a window provides, and returns them, so a test can offer the
+/// system's Back as a device would ([`BackHandlers::handle`]).
+pub fn mount_demo_with_back(
+    name: &str,
+    mode: ComponentMode,
+) -> (Harness<DioxusDocument>, std::rc::Rc<BackHandlers>) {
+    let demo = component_playground_demos()
+        .into_iter()
+        .find(|demo| slug(demo.descriptor.name) == name)
+        .unwrap_or_else(|| panic!("no playground demo called {name}"));
+    let handlers = std::rc::Rc::new(BackHandlers::default());
+    let page = mount_with(
+        demo.render,
+        mode,
+        Screen::default(),
+        None,
+        Some(handlers.clone()),
+    );
+    (page, handlers)
+}
+
+fn mount_with(
+    render: fn() -> Element,
+    mode: ComponentMode,
+    screen: Screen,
+    net: Option<Arc<dyn blitz_traits::net::NetProvider>>,
+    back_handlers: Option<std::rc::Rc<BackHandlers>>,
+) -> Harness<DioxusDocument> {
+    let mut vdom = VirtualDom::new_with_props(DemoPage, DemoPageProps { render, mode });
+    if let Some(handlers) = back_handlers {
+        vdom = vdom.with_root_context(handlers);
+    }
     let mut document = DioxusDocument::new(
         vdom,
         DocumentConfig {

@@ -303,6 +303,30 @@ fn back_dismisses_a_bottom_sheet() {
     });
 }
 
+/// On a device the system's Back reaches the app's Back handlers before the
+/// page, and the router's handler with them: an open sheet takes Back first
+/// (its handler is the newer) and closes, and with it closed Back is not
+/// taken, so it falls to the router or the platform.
+#[test]
+fn a_sheet_takes_the_systems_back_from_the_app_handlers() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    for mode in [ComponentMode::Ios, ComponentMode::Md] {
+        let (mut page, handlers) = g3_ui_native::mount_demo_with_back("bottomsheet", mode);
+        page.click(".g3-content .g3-btn");
+        settle(&mut page, &runtime, 500);
+        assert_eq!(attr(&page, ".g3-sheet", "data-state"), "open");
+        assert!(handlers.handle(), "the open sheet did not take Back");
+        settle(&mut page, &runtime, 1000);
+        assert_eq!(
+            attr(&page, ".g3-sheet", "data-state"),
+            "closed",
+            "Back did not dismiss the sheet"
+        );
+        assert!(!handlers.handle(), "a closed sheet took Back");
+    }
+}
+
 /// What `popover.js` does in a web view: a menu opens under its trigger at
 /// the trigger's start edge, and the trigger says what it opens.
 #[test]
