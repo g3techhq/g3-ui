@@ -15,7 +15,10 @@ type Page = (&'static str, fn() -> Element);
 pub fn Gallery() -> Element {
     // The screens for timing frames first, then every playground demo.
     let pages = use_hook(|| {
-        let mut pages: Vec<Page> = vec![("Long list", crate::scenes::LongList)];
+        let mut pages: Vec<Page> = vec![
+            ("Long list", crate::scenes::LongList),
+            ("Transitions", crate::scenes::Transitions),
+        ];
         pages.extend(
             component_playground_demos()
                 .into_iter()

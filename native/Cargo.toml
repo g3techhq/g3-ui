@@ -39,8 +39,11 @@ renderer-vello-cpu = ["dioxus-native?/vello-cpu"]
 renderer-skia = ["dioxus-native?/skia"]
 
 [dependencies]
-dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals"] }
-g3-ui = { path = "..", features = ["playground", "native"] }
+dioxus = { version = "=0.8.0-alpha.4", default-features = false, features = ["macro", "html", "hooks", "signals", "router"] }
+g3-ui = { path = "..", features = ["playground", "native", "transitions"] }
+# Route transitions, run by the engine (its `native` feature): the gallery's
+# Transitions page.
+g3-route-transitions = { version = "0.6", features = ["native"] }
 
 # Blitz, from the g3 fork (Gateway3B/blitz, branch g3).
 blitz-dom = { git = "https://github.com/Gateway3B/blitz", branch = "g3", default-features = false, features = [
@@ -99,6 +102,9 @@ lazy-js-bundle = { git = "https://github.com/Gateway3B/dioxus", branch = "main" 
 dioxus-core = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
 dioxus-vdom = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
 dioxus-timers = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-router = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+dioxus-history = { git = "https://github.com/Gateway3B/dioxus", branch = "main" }
+g3-route-transitions = { git = "https://github.com/g3techhq/g3-route-transitions", branch = "native-blitz" }
 
 [lints.clippy]
 cloned_instead_of_copied = "warn"

@@ -917,7 +917,11 @@ fn gallery_toggle_switches_after_a_round_trip_to_another_page() {
     let drawn = switch_background(page);
     page.tap(switch);
     settle(page, &runtime, 400);
-    assert_ne!(attr(page, switch, "aria-checked"), before, "after coming back");
+    assert_ne!(
+        attr(page, switch, "aria-checked"),
+        before,
+        "after coming back"
+    );
     assert_ne!(
         switch_background(page),
         drawn,
@@ -946,7 +950,10 @@ fn a_press_on_the_clock_dial_keeps_the_dialog_open() {
     assert_eq!(attr(&page, ".g3-modal-overlay", "data-state"), "open");
     // Where the number is drawn: the dialog is centred by a transform.
     let mark = page.node(".g3-clock-marks button:nth-child(3)");
-    let drawn = page.base().get_client_bounding_rect(mark).expect("a drawn mark");
+    let drawn = page
+        .base()
+        .get_client_bounding_rect(mark)
+        .expect("a drawn mark");
     let (x, y) = (
         (drawn.x + drawn.width / 2.0) as f32,
         (drawn.y + drawn.height / 2.0) as f32,
@@ -968,7 +975,10 @@ fn a_press_on_a_dialog_button_keeps_the_dialog_open() {
     page.click(".g3-picker-trigger");
     settle(&mut page, &runtime, 500);
     let toggle = page.node(".g3-time-mode-toggle");
-    let drawn = page.base().get_client_bounding_rect(toggle).expect("a drawn button");
+    let drawn = page
+        .base()
+        .get_client_bounding_rect(toggle)
+        .expect("a drawn button");
     page.tap_at(
         (drawn.x + drawn.width / 2.0) as f32,
         (drawn.y + drawn.height / 2.0) as f32,
@@ -980,7 +990,6 @@ fn a_press_on_a_dialog_button_keeps_the_dialog_open() {
         "a press on a button in the dialog closed it"
     );
 }
-
 
 static SCRIM_CLICKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -1016,10 +1025,18 @@ fn a_tap_stopped_by_its_panel_does_not_reach_the_scrim() {
     let (x, y) = page.center_of("#b");
     page.click_at(x, y);
     settle(&mut page, &runtime, 50);
-    assert_eq!(SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst), 0, "mouse click reached the scrim");
+    assert_eq!(
+        SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "mouse click reached the scrim"
+    );
     page.tap_at(x, y);
     settle(&mut page, &runtime, 50);
-    assert_eq!(SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst), 0, "tap reached the scrim");
+    assert_eq!(
+        SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "tap reached the scrim"
+    );
 }
 
 #[test]
@@ -1027,9 +1044,14 @@ fn a_swipe_row_follows_every_move_of_the_finger() {
     in_both_modes("list", |page, wait| {
         let row = page.node(".g3-swipe-item");
         let bounds = page.base().get_client_bounding_rect(row).unwrap();
-        let (x, y) = (bounds.x as f32 + 40.0, (bounds.y + bounds.height / 2.0) as f32);
+        let (x, y) = (
+            bounds.x as f32 + 40.0,
+            (bounds.y + bounds.height / 2.0) as f32,
+        );
         let content = page.node(".g3-swipe-content");
-        let left = |page: &Harness<DioxusDocument>| page.base().get_client_bounding_rect(content).unwrap().x;
+        let left = |page: &Harness<DioxusDocument>| {
+            page.base().get_client_bounding_rect(content).unwrap().x
+        };
         let start = left(page);
         let offset = |page: &Harness<DioxusDocument>| (left(page) - start).round();
         page.touch_down(0, x, y);
@@ -1040,7 +1062,11 @@ fn a_swipe_row_follows_every_move_of_the_finger() {
         }
         page.touch_up(0, x + 60.0, y);
         wait(page, 600);
-        assert_eq!(seen, vec![15.0, 30.0, 45.0, 60.0], "the offset after each move");
+        assert_eq!(
+            seen,
+            vec![15.0, 30.0, 45.0, 60.0],
+            "the offset after each move"
+        );
     });
 }
 
@@ -1060,7 +1086,10 @@ fn a_reorder_row_is_dragged_into_a_new_place_by_its_handle() {
         let before = rows(page);
         let handles = page.query_all(".g3-reorder-handle");
         let bounds = |node| page.base().get_client_bounding_rect(node).unwrap();
-        let (handle, third) = (bounds(handles[0]), bounds(page.query_all(".g3-reorder-item")[2]));
+        let (handle, third) = (
+            bounds(handles[0]),
+            bounds(page.query_all(".g3-reorder-item")[2]),
+        );
         let (x, y) = (
             (handle.x + handle.width / 2.0) as f32,
             (handle.y + handle.height / 2.0) as f32,
@@ -1077,8 +1106,38 @@ fn a_reorder_row_is_dragged_into_a_new_place_by_its_handle() {
         let mut expected = before.clone();
         let first = expected.remove(0);
         expected.insert(2, first);
-        assert_eq!(after, expected, "the first row should be third ({before:?})");
+        assert_eq!(
+            after, expected,
+            "the first row should be third ({before:?})"
+        );
         assert_eq!(attr(page, ".g3-reorder", "data-dragging"), "");
         assert_eq!(attr(page, ".g3-reorder-item", "style"), "");
     });
+}
+
+/// An animated navigation on Dioxus Native runs a View Transition in the
+/// engine. Headless, nothing paints, so the old page is never captured: the
+/// route still changes once the wait for it runs out, and the navigation
+/// leaves nothing on the root element.
+#[test]
+fn an_animated_navigation_that_is_never_painted_still_navigates() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let page = &mut g3_ui_native::mount_page(
+        g3_ui_native::scenes::Transitions,
+        g3_ui_native::Screen {
+            width: 600,
+            height: 800,
+            scale: 1.0,
+        },
+    );
+    settle(page, &runtime, 100);
+    assert_eq!(page.text_content("h1"), "Home");
+    page.click("button");
+    settle(page, &runtime, 100);
+    assert_eq!(attr(page, "html", "data-route-transition"), "forward");
+    settle(page, &runtime, 1500);
+    assert_eq!(page.text_content("h1"), "Details 1");
+    assert_eq!(page.base().view_transition_phase(), None);
+    assert_eq!(attr(page, "html", "data-route-transition"), "");
 }
