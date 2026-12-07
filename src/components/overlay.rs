@@ -222,18 +222,6 @@ pub(crate) fn use_overlay_registration(
         let holds_back = use_memo(move || open() && back == OverlayBack::Closes);
         g3_route_transitions::use_native_back_layer(holds_back.into());
     }
-    // Dioxus Native runs no script: an open sheet takes the system's Back
-    // itself, before the router (handlers registered later run first). A
-    // dialog or menu leaves Back to the app; unlike the script, it cannot keep
-    // it from a sheet beneath.
-    #[cfg(feature = "native")]
-    dioxus_native_dom::use_back_handler(move || {
-        if !*open.peek() || back != OverlayBack::Closes {
-            return false;
-        }
-        dismiss.call(());
-        true
-    });
 
     let mut controller = use_overlay_controller();
     let config = use_synced_signal((open, id));
@@ -261,6 +249,29 @@ pub(crate) fn use_overlay_registration(
                 });
                 *held.borrow_mut() = Some(id);
             }
+        });
+    }
+    // Dioxus Native runs no script, so the script's rule is kept here: only
+    // the surface on top acts on the system's Back. A sheet on top closes and
+    // takes it, before the router (whose handler is older, so asked later);
+    // a dialog or menu on top leaves it to the app, and the sheet beneath it,
+    // not being on top, does not take it either.
+    #[cfg(feature = "native")]
+    {
+        let held = held.clone();
+        dioxus_native_dom::use_back_handler(move || {
+            if back != OverlayBack::Closes {
+                return false;
+            }
+            let on_top = {
+                let held = held.borrow();
+                let entries = controller.entries.peek();
+                held.is_some() && entries.last().map(|entry| &entry.id) == held.as_ref()
+            };
+            if on_top {
+                dismiss.call(());
+            }
+            on_top
         });
     }
     use_drop(move || {

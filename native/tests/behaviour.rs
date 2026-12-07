@@ -327,6 +327,49 @@ fn a_sheet_takes_the_systems_back_from_the_app_handlers() {
     }
 }
 
+/// A sheet with a dialog open over it.
+fn sheet_under_dialog() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+    use g3_ui::{Alert, BottomSheet};
+    let sheet = use_signal(|| true);
+    let dialog = use_signal(|| true);
+
+    rsx! {
+        BottomSheet { open: sheet, title: "Sheet", p { "Under the dialog" } }
+        Alert { open: dialog, title: "Dialog", buttons: vec![] }
+    }
+}
+
+/// Only the surface on top acts on the system's Back, as the web view's
+/// script does: a dialog over a sheet leaves Back to the app and the sheet
+/// beneath keeps it from closing; with the dialog gone, Back closes the sheet.
+#[test]
+fn a_dialog_keeps_back_from_the_sheet_beneath() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    for mode in [ComponentMode::Ios, ComponentMode::Md] {
+        let (mut page, handlers) = g3_ui_native::mount_with_back(sheet_under_dialog, mode);
+        settle(&mut page, &runtime, 600);
+        assert_eq!(attr(&page, ".g3-sheet", "data-state"), "open");
+        assert!(!handlers.handle(), "Back was taken with a dialog on top");
+        settle(&mut page, &runtime, 600);
+        assert_eq!(
+            attr(&page, ".g3-sheet", "data-state"),
+            "open",
+            "the sheet closed"
+        );
+
+        // Escape closes the dialog; then the sheet is on top.
+        page.press(dioxus::prelude::Key::Named(
+            dioxus::prelude::NamedKey::Escape,
+        ));
+        settle(&mut page, &runtime, 600);
+        assert!(handlers.handle(), "the sheet on top did not take Back");
+        settle(&mut page, &runtime, 1000);
+        assert_eq!(attr(&page, ".g3-sheet", "data-state"), "closed");
+    }
+}
+
 /// What `popover.js` does in a web view: a menu opens under its trigger at
 /// the trigger's start edge, and the trigger says what it opens.
 #[test]

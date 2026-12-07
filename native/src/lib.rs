@@ -143,9 +143,18 @@ pub fn mount_demo_with_back(
         .into_iter()
         .find(|demo| slug(demo.descriptor.name) == name)
         .unwrap_or_else(|| panic!("no playground demo called {name}"));
+    mount_with_back(demo.render, mode)
+}
+
+/// [`mount`] with the Back handlers a window provides, returned so a test can
+/// offer the system's Back ([`BackHandlers::handle`]).
+pub fn mount_with_back(
+    render: fn() -> Element,
+    mode: ComponentMode,
+) -> (Harness<DioxusDocument>, std::rc::Rc<BackHandlers>) {
     let handlers = std::rc::Rc::new(BackHandlers::default());
     let page = mount_with(
-        demo.render,
+        render,
         mode,
         Screen::default(),
         None,
