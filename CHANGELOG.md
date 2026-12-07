@@ -51,8 +51,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   rows from the stylesheet. Swipe rows open, activate and dismiss under a
   finger (`swipe.js`), segment, tab and shelf strips fade their ends and keep
   the selected item in view (`hscroll.js`), and a press and drag picks a
-  rating or a time on the clock dial (`rating.js`, `clock.js`). Reorder is
-  not ported yet. The feature
+  rating or a time on the clock dial (`rating.js`, `clock.js`), and a
+  `ReorderList`'s rows and grid cells are dragged into a new order by their
+  handles (`reorder.js`). The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe

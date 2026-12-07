@@ -24,6 +24,8 @@ mod rating;
 #[cfg(feature = "native")]
 mod refresher;
 #[cfg(feature = "native")]
+mod reorder;
+#[cfg(feature = "native")]
 mod sheet;
 #[cfg(feature = "native")]
 mod strip;
@@ -270,6 +272,45 @@ pub(crate) fn use_rating_drag(id: &str, report: Callback<RatingGesture>) -> Vec<
     #[cfg(not(feature = "native"))]
     {
         let _ = (id, report);
+        Vec::new()
+    }
+}
+
+/// A `ReorderList` with element id `id` on Dioxus Native (`reorder.js` in
+/// Rust): the listeners to spread into the list, which follow a drag one of
+/// its handles starts (see [`use_reorder_handle`]). `report` hears a drop that
+/// moves an item, as `(from, to)`. Empty in a web view, where the script does
+/// it.
+pub(crate) fn use_reorder_list(id: &str, report: Callback<(usize, usize)>) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        let list = use_hook(|| reorder::List::new(dom, id.to_string(), report));
+        use_context_provider(|| list.clone());
+        use_hook(|| list.listeners())
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, report);
+        Vec::new()
+    }
+}
+
+/// The listener to spread into a `ReorderHandle` on Dioxus Native, in the item
+/// at `position` of the nearest [`use_reorder_list`]: a press starts the drag
+/// unless `disabled`. Empty in a web view.
+pub(crate) fn use_reorder_handle(
+    position: Signal<usize>,
+    disabled: Signal<bool>,
+) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let list = use_context::<reorder::List>();
+        use_hook(|| list.handle_listeners(position, disabled))
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (position, disabled);
         Vec::new()
     }
 }

@@ -179,16 +179,19 @@ pub fn ReorderList(
     };
     provide_live_context(context);
 
-    // The script moves the rows while they are dragged; a drop that changes
-    // the order arrives here once.
+    // The script (or its Rust version on Dioxus Native) moves the rows while
+    // they are dragged; a drop that changes the order arrives here once.
+    let dropped = move |(from, to): (usize, usize)| {
+        if from != to && !disabled() {
+            on_reorder.call(ReorderEvent { from, to });
+        }
+    };
     use_gesture(REORDER_SCRIPT, id.clone(), move |gesture| {
-        if gesture.kind == "reorder" && !disabled() {
-            let (from, to) = (gesture.value(0) as usize, gesture.value(1) as usize);
-            if from != to {
-                on_reorder.call(ReorderEvent { from, to });
-            }
+        if gesture.kind == "reorder" {
+            dropped((gesture.value(0) as usize, gesture.value(1) as usize));
         }
     });
+    let native_drag = crate::native::use_reorder_list(&id, use_callback(dropped));
 
     rsx! {
         div {
@@ -196,6 +199,7 @@ pub fn ReorderList(
             class: merge_classes("g3-reorder", class.as_deref()),
             // Read by the script at each press.
             "data-layout": layout().as_str(),
+            ..native_drag,
             {children}
             span { class: "g3-sr-only", role: "status", aria_live: "polite", "{announcement}" }
         }
@@ -281,6 +285,7 @@ pub fn ReorderHandle(
 
     let count = rows.read().len();
     let grid = (context.layout)() == ReorderLayout::Grid;
+    let native_drag = crate::native::use_reorder_handle(row_position, context.disabled);
     let key = move |event: KeyboardEvent| {
         if disabled {
             return;
@@ -316,6 +321,7 @@ pub fn ReorderHandle(
             onkeydown: key,
             // A press on the handle is for dragging, not for the row.
             onclick: move |event| event.stop_propagation(),
+            ..native_drag,
             GripVertical { size: 20 }
         }
     }

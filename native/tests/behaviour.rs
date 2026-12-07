@@ -1043,3 +1043,42 @@ fn a_swipe_row_follows_every_move_of_the_finger() {
         assert_eq!(seen, vec![15.0, 30.0, 45.0, 60.0], "the offset after each move");
     });
 }
+
+#[test]
+fn a_reorder_row_is_dragged_into_a_new_place_by_its_handle() {
+    in_both_modes("reorder", |page, wait| {
+        let rows = |page: &Harness<DioxusDocument>| {
+            page.query_all(".g3-reorder-item")
+                .into_iter()
+                // The name, without the position each row shows under it.
+                .map(|row| {
+                    let text = page.base().get_node(row).unwrap().text_content();
+                    text.split("Position").next().unwrap().trim().to_string()
+                })
+                .collect::<Vec<_>>()
+        };
+        let before = rows(page);
+        let handles = page.query_all(".g3-reorder-handle");
+        let bounds = |node| page.base().get_client_bounding_rect(node).unwrap();
+        let (handle, third) = (bounds(handles[0]), bounds(page.query_all(".g3-reorder-item")[2]));
+        let (x, y) = (
+            (handle.x + handle.width / 2.0) as f32,
+            (handle.y + handle.height / 2.0) as f32,
+        );
+        let below_third = (third.y + third.height * 0.75) as f32;
+        page.touch_down(0, x, y);
+        assert_eq!(attr(page, ".g3-reorder", "data-dragging"), "true");
+        for step in 1..=6 {
+            page.touch_move(0, x, y + (below_third - y) * step as f32 / 6.0);
+        }
+        page.touch_up(0, x, below_third);
+        wait(page, 1000);
+        let after = rows(page);
+        let mut expected = before.clone();
+        let first = expected.remove(0);
+        expected.insert(2, first);
+        assert_eq!(after, expected, "the first row should be third ({before:?})");
+        assert_eq!(attr(page, ".g3-reorder", "data-dragging"), "");
+        assert_eq!(attr(page, ".g3-reorder-item", "style"), "");
+    });
+}

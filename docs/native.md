@@ -134,8 +134,14 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   finger and a drag follows it, by whole or half stars, or by hours (on a
   24-hour dial the inner ring for 13 to 23 and 0) and minutes (`rating.js` and `clock.js`,
   `src/native/rating.rs` and `src/native/clock.rs`).
-- **Not started:** reorder, keeping a bottom sheet above the on-screen
-  keyboard (`sheet_keyboard.js`), and iOS.
+- **Reorder.** A press on a handle lifts its item, which follows the finger
+  while the others step aside (rows by its height, grid cells into the next
+  slot, across a wrap); on release it glides into its slot and the list
+  holds every item until the app's reorder lands (`reorder.js`,
+  `src/native/reorder.rs`). The glide ignores `prefers-reduced-motion`,
+  which the engine does not report.
+- **Not started:** keeping a bottom sheet above the on-screen keyboard
+  (`sheet_keyboard.js`), and iOS.
 
 ## Smoothness
 
