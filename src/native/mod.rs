@@ -820,7 +820,9 @@ impl Dom {
         let _ = (id, selector);
     }
 
-    /// Add or remove a class on the document's body.
+    /// Add or remove a class on the document's body. (A wasm build sets it
+    /// through the browser's DOM instead.)
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn set_body_class(self, class: &str, on: bool) {
         #[cfg(feature = "native")]
         self.with(|document| {
