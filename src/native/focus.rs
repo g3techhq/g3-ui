@@ -195,14 +195,16 @@ pub(crate) fn key(
         return KeyOutcome::Escape;
     }
     // In a text field keys type and Home and End move the caret; the arrows
-    // still step into the list.
+    // still step into the list, and Tab still stays in a trap.
     let typing = active
         .and_then(|node| tag(document, node))
         .is_some_and(|tag| tag == "input" || tag == "textarea");
     if typing
         && !matches!(
             key,
-            Key::Named(NamedKey::ArrowDown) | Key::Named(NamedKey::ArrowUp)
+            Key::Named(NamedKey::ArrowDown)
+                | Key::Named(NamedKey::ArrowUp)
+                | Key::Named(NamedKey::Tab)
         )
     {
         return KeyOutcome::Ignored;

@@ -326,6 +326,25 @@ test('overlay focus initializes without frames and follows live modality', async
   assert.equal(root.count() + env.document.count(), 1);
 });
 
+test('Tab from a text field at the end of a trap wraps to the start', async () => {
+  const root = new Element(); root.dataset.g3TrapFocus = 'true';
+  const first = Object.assign(new Element(), { tabIndex: 0 });
+  const field = Object.assign(new Element(), { tabIndex: 0 });
+  field.matches = (selector) => selector === 'input, textarea';
+  root.contains = (node) => [root, first, field].includes(node);
+  root.querySelectorAll = () => [first, field];
+  const env = environment({ root });
+  for (const el of [root, first, field]) el.focus = () => { env.document.activeElement = el; };
+  env.run(source('focus.js', { ID: 'root', ROVING: null }));
+  for (const callback of env.timers.values()) callback();
+  field.focus();
+  // Keys that type stay with the field; Tab does not leave the surface.
+  assert.equal(env.document.fire('keydown', { target: field, key: 'a' }).defaultPrevented, undefined);
+  assert.equal(env.document.fire('keydown', { target: field, key: 'Tab' }).defaultPrevented, true);
+  assert.equal(env.document.activeElement, first);
+  await env.close();
+});
+
 for (const rtl of [false, true]) test(`swipe edges and commands use logical sides (${rtl ? 'RTL' : 'LTR'})`, async () => {
   const root = Object.assign(new Element(), { id: 'row', rtl });
   Object.assign(root.dataset, { hasStart: 'true', hasEnd: 'true', startBehavior: 'reveal', endBehavior: 'reveal' });

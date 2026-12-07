@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Tab stays inside a sheet, dialog or other surface that traps focus when the
+  focus is in a text field. Keys in a field were left to the field, Tab
+  included, so a surface whose last control was a field let Tab out to the
+  page behind it.
 - `TimePicker`'s dialog keeps Cancel and Confirm on one row in a narrow
   dialog. The keyboard toggle beside them took the text buttons' minimum
   width, which pushed Confirm onto a row of its own.

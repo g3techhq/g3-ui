@@ -26,9 +26,10 @@ if (el) {
         if (!top() || (!el.contains(event.target) && !toast(event.target))) return;
         if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); dioxus.send('escape'); return; }
         // In a text field (a searchable select's search) keys type and Home
-        // and End move the caret; the arrows still step into the list.
+        // and End move the caret; the arrows still step into the list, and
+        // Tab still stays in a trap.
         const typing = event.target instanceof Element && event.target.matches('input, textarea');
-        if (typing && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        if (typing && !['ArrowDown', 'ArrowUp', 'Tab'].includes(event.key)) return;
         if (roving && event.key.length === 1 && event.key.trim() && !event.ctrlKey && !event.metaKey && !event.altKey) {
             // A list with its own search field takes the letter there.
             const search = el.querySelector('[data-g3-autofocus="true"]');
