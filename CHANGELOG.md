@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `TimePicker`'s dialog keeps Cancel and Confirm on one row in a narrow
+  dialog. The keyboard toggle beside them took the text buttons' minimum
+  width, which pushed Confirm onto a row of its own.
 - Every g3-ui control uses the typeface around it. Segments, steppers, chips,
   navigation items and other buttons that set a size but no family kept the
   browser's own control font (Arial in Chrome on Windows), so they did not

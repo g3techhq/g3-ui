@@ -8185,6 +8185,12 @@ td[aria-selected="true"] > .g3-calendar-day {
     margin-inline-end: auto;
 }
 
+/* An icon, so not held to the width of the text buttons beside it: with that
+   width Confirm wraps to its own row in a narrow dialog. */
+.g3-modal-actions .g3-time-mode-toggle {
+    min-width: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .g3-calendar-day,
     .g3-clock-hand,
