@@ -1,6 +1,7 @@
 //! The clock face of a Material time picker.
 use super::gesture::{GestureScript, use_gesture};
 use super::keyboard::use_roving_selection;
+use crate::native::ClockGesture;
 use crate::state::use_element_id;
 use dioxus::prelude::*;
 
@@ -85,20 +86,26 @@ pub(crate) fn ClockDial(
     use_roving_selection(id.clone(), "[role=radio]", false);
     // The script turns the pointer into values; each one it lands on arrives
     // here, and so does the end of the press.
+    let on_gesture = move |gesture: ClockGesture| match gesture {
+        ClockGesture::Pick(picked) => {
+            if picked != value {
+                onchange.call(picked);
+            }
+        }
+        ClockGesture::Release => on_release.call(()),
+        ClockGesture::Cancel => {}
+    };
     use_gesture(
         CLOCK_SCRIPT,
         face_id.clone(),
         move |gesture| match gesture.kind.as_str() {
-            "pick" => {
-                let picked = gesture.value(0) as u8;
-                if picked != value {
-                    onchange.call(picked);
-                }
-            }
-            "release" => on_release.call(()),
+            "pick" => on_gesture(ClockGesture::Pick(gesture.value(0) as u8)),
+            "release" => on_gesture(ClockGesture::Release),
             _ => {}
         },
     );
+    // On Dioxus Native the same press, followed in Rust.
+    let native_drag = crate::native::use_clock_drag(&face_id, use_callback(on_gesture));
     let (angle, radius) = position(mode, value);
     // The keyboard stop: the selected mark, or for minutes between the
     // labels, the nearest one.
@@ -115,6 +122,7 @@ pub(crate) fn ClockDial(
             // dragging.
             "data-mode": mode.as_str(),
             id: face_id,
+            ..native_drag,
             div { class: "g3-clock-center", aria_hidden: "true" }
             div {
                 class: "g3-clock-hand",

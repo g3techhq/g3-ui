@@ -933,3 +933,113 @@ fn switch_background(page: &Harness<DioxusDocument>) -> String {
     let styles = node.primary_styles().unwrap();
     format!("{:?}", styles.get_background().background_color)
 }
+
+/// A press inside a dialog stays inside it: pressing a number on the clock
+/// dial picks it, and the dialog stays open.
+#[test]
+fn a_press_on_the_clock_dial_keeps_the_dialog_open() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let mut page = mount_demo("timepicker", ComponentMode::Md);
+    page.click(".g3-picker-trigger");
+    settle(&mut page, &runtime, 500);
+    assert_eq!(attr(&page, ".g3-modal-overlay", "data-state"), "open");
+    // Where the number is drawn: the dialog is centred by a transform.
+    let mark = page.node(".g3-clock-marks button:nth-child(3)");
+    let drawn = page.base().get_client_bounding_rect(mark).expect("a drawn mark");
+    let (x, y) = (
+        (drawn.x + drawn.width / 2.0) as f32,
+        (drawn.y + drawn.height / 2.0) as f32,
+    );
+    page.tap_at(x, y);
+    settle(&mut page, &runtime, 300);
+    assert_eq!(
+        attr(&page, ".g3-modal-overlay", "data-state"),
+        "open",
+        "a press on the dial closed the dialog"
+    );
+}
+
+#[test]
+fn a_press_on_a_dialog_button_keeps_the_dialog_open() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let mut page = mount_demo("timepicker", ComponentMode::Md);
+    page.click(".g3-picker-trigger");
+    settle(&mut page, &runtime, 500);
+    let toggle = page.node(".g3-time-mode-toggle");
+    let drawn = page.base().get_client_bounding_rect(toggle).expect("a drawn button");
+    page.tap_at(
+        (drawn.x + drawn.width / 2.0) as f32,
+        (drawn.y + drawn.height / 2.0) as f32,
+    );
+    settle(&mut page, &runtime, 300);
+    assert_eq!(
+        attr(&page, ".g3-modal-overlay", "data-state"),
+        "open",
+        "a press on a button in the dialog closed it"
+    );
+}
+
+
+static SCRIM_CLICKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[allow(non_snake_case, reason = "A Dioxus component.")]
+fn Scrimmed() -> dioxus::prelude::Element {
+    use dioxus::prelude::*;
+
+    rsx! {
+        div {
+            id: "scrim",
+            style: "position: fixed; inset: 0; background: gray;",
+            onclick: move |_| {
+                SCRIM_CLICKS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            },
+            div {
+                id: "panel",
+                style: "position: fixed; left: 40px; top: 40px; width: 200px; height: 200px; background: white;",
+                onclick: |event| event.stop_propagation(),
+                button { id: "b", style: "margin: 20px; width: 80px; height: 40px;", "B" }
+            }
+        }
+    }
+}
+
+/// A finger's tap on a button in a panel that stops clicks does not reach
+/// the scrim behind it.
+#[test]
+fn a_tap_stopped_by_its_panel_does_not_reach_the_scrim() {
+    let runtime = runtime();
+    let _entered = runtime.enter();
+    let mut page = g3_ui_native::mount(Scrimmed, ComponentMode::Md, Default::default());
+    settle(&mut page, &runtime, 50);
+    let (x, y) = page.center_of("#b");
+    page.click_at(x, y);
+    settle(&mut page, &runtime, 50);
+    assert_eq!(SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst), 0, "mouse click reached the scrim");
+    page.tap_at(x, y);
+    settle(&mut page, &runtime, 50);
+    assert_eq!(SCRIM_CLICKS.load(std::sync::atomic::Ordering::SeqCst), 0, "tap reached the scrim");
+}
+
+#[test]
+fn a_swipe_row_follows_every_move_of_the_finger() {
+    in_both_modes("list", |page, wait| {
+        let row = page.node(".g3-swipe-item");
+        let bounds = page.base().get_client_bounding_rect(row).unwrap();
+        let (x, y) = (bounds.x as f32 + 40.0, (bounds.y + bounds.height / 2.0) as f32);
+        let content = page.node(".g3-swipe-content");
+        let left = |page: &Harness<DioxusDocument>| page.base().get_client_bounding_rect(content).unwrap().x;
+        let start = left(page);
+        let offset = |page: &Harness<DioxusDocument>| (left(page) - start).round();
+        page.touch_down(0, x, y);
+        let mut seen = vec![];
+        for step in 1..=4 {
+            page.touch_move(0, x + 15.0 * step as f32, y);
+            seen.push(offset(page));
+        }
+        page.touch_up(0, x + 60.0, y);
+        wait(page, 600);
+        assert_eq!(seen, vec![15.0, 30.0, 45.0, 60.0], "the offset after each move");
+    });
+}

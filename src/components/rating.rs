@@ -2,6 +2,7 @@
 use super::color::Color;
 use super::field::{FieldShell, described_by, is_invalid};
 use super::gesture::{GestureScript, use_gesture};
+use crate::native::RatingGesture;
 use crate::state::{use_controlled, use_element_id};
 use crate::theme::{Strings, use_strings};
 use dioxus::prelude::*;
@@ -142,16 +143,24 @@ pub fn Rating(
 
     // The script measures the stars and picks values; each one it lands on
     // arrives here, and the drag's end commits the last.
+    let mut on_gesture = move |gesture: RatingGesture| match gesture {
+        RatingGesture::Input(value) if interactive => {
+            dragging.set(true);
+            set(snap(value, max, half), true);
+        }
+        RatingGesture::Commit => commit(),
+        RatingGesture::Input(_) => {}
+    };
+    let on_native_gesture = on_gesture;
     use_gesture(RATING_SCRIPT, id.clone(), move |gesture| {
         match gesture.kind.as_str() {
-            "input" if interactive => {
-                dragging.set(true);
-                set(snap(gesture.value(0), max, half), true);
-            }
-            "commit" => commit(),
+            "input" => on_gesture(RatingGesture::Input(gesture.value(0))),
+            "commit" => on_gesture(RatingGesture::Commit),
             _ => {}
         }
     });
+    // On Dioxus Native the same drag, followed in Rust.
+    let native_drag = crate::native::use_rating_drag(&id, use_callback(on_native_gesture));
 
     let labelled_by = label.as_ref().map(|_| format!("{id}-label"));
     // A display is an image, whose name is all a screen reader hears of it, so
@@ -250,6 +259,7 @@ pub fn Rating(
                         event.prevent_default();
                         set(next.clamp(0.0, f64::from(max)), false);
                     },
+                    ..native_drag,
                     {stars}
                 }
             }

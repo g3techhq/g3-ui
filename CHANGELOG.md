@@ -48,8 +48,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `InfiniteScroll` asks for pages from `onvisible` (`infinite_scroll.js`).
   Picker wheels open on their value, follow a value the app sets, and report
   the row a flick settles on (`wheel.js`); the engine snaps and tilts the
-  rows from the stylesheet. The other gestures and the clock and rating
-  pickers are not ported yet. The feature
+  rows from the stylesheet. Swipe rows open, activate and dismiss under a
+  finger (`swipe.js`), segment, tab and shelf strips fade their ends and keep
+  the selected item in view (`hscroll.js`), and a press and drag picks a
+  rating or a time on the clock dial (`rating.js`, `clock.js`). Reorder is
+  not ported yet. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe

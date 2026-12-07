@@ -248,33 +248,41 @@ pub fn SwipeItem(
     // closed actions out of reach; the live offset never leaves the webview.
     let mut rest = use_signal(|| 0.0_f64);
 
-    use_gesture(
-        SWIPE_SCRIPT,
-        row_id.clone(),
-        move |gesture| match SwipeEvent::parse(&gesture) {
-            Some(SwipeEvent::Rest(offset)) => rest.set(offset),
-            Some(SwipeEvent::Move(state)) => {
-                if let Some(on_swipe) = on_swipe {
-                    on_swipe.call(state);
-                }
+    let on_gesture = move |gesture: Gesture| match SwipeEvent::parse(&gesture) {
+        Some(SwipeEvent::Rest(offset)) => rest.set(offset),
+        Some(SwipeEvent::Move(state)) => {
+            if let Some(on_swipe) = on_swipe {
+                on_swipe.call(state);
             }
-            Some(SwipeEvent::Activate(state)) => {
-                if let Some(on_activate) = on_activate {
-                    on_activate.call(state);
-                }
+        }
+        Some(SwipeEvent::Activate(state)) => {
+            if let Some(on_activate) = on_activate {
+                on_activate.call(state);
             }
-            Some(SwipeEvent::Dismiss(state)) => {
-                if let Some(on_dismiss) = on_dismiss {
-                    on_dismiss.call(state);
-                }
+        }
+        Some(SwipeEvent::Dismiss(state)) => {
+            if let Some(on_dismiss) = on_dismiss {
+                on_dismiss.call(state);
             }
-            Some(SwipeEvent::LongPress) => {
-                if let Some(on_long_press) = on_long_press {
-                    on_long_press.call(());
-                }
+        }
+        Some(SwipeEvent::LongPress) => {
+            if let Some(on_long_press) = on_long_press {
+                on_long_press.call(());
             }
-            None => {}
-        },
+        }
+        None => {}
+    };
+    let mut on_native = on_gesture;
+    use_gesture(SWIPE_SCRIPT, row_id.clone(), on_gesture);
+    // On Dioxus Native the same gesture, followed in Rust.
+    let (native_swipe, native_command) = crate::native::use_swipe_row(
+        &row_id,
+        use_callback(move |(kind, values): (&'static str, [f64; 3])| {
+            on_native(Gesture {
+                kind: kind.to_string(),
+                values: values.to_vec(),
+            })
+        }),
     );
 
     let current = rest();
@@ -282,7 +290,10 @@ pub fn SwipeItem(
     // Opens or closes the row: `"start"`, `"end"` or `"close"`.
     let command = use_callback({
         let row_id = row_id.clone();
-        move |to: &'static str| gesture_command(SWIPE_SCRIPT, &row_id, to)
+        move |to: &'static str| match &native_command {
+            Some(native) => native(to),
+            None => gesture_command(SWIPE_SCRIPT, &row_id, to),
+        }
     });
 
     rsx! {
@@ -315,6 +326,7 @@ pub fn SwipeItem(
                     _ => {}
                 }
             },
+            ..native_swipe,
             if let Some(actions) = start_actions {
                 div {
                     class: "g3-swipe-actions g3-swipe-actions-start",

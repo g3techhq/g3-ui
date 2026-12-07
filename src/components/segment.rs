@@ -79,7 +79,7 @@ pub fn SegmentGroup<T: Clone + PartialEq + 'static>(
     let id = use_element_id("segment", None);
     use_roving_selection(id.clone(), "[role=radio]", false);
     let scrollable = scrollable.unwrap_or(false);
-    use_horizontal_scroll(id.clone(), scrollable);
+    let strip = use_horizontal_scroll(id.clone(), scrollable);
     let in_toolbar = try_consume_context::<HeaderToolbarContext>().is_some();
     let context = SegmentContext {
         value,
@@ -103,6 +103,7 @@ pub fn SegmentGroup<T: Clone + PartialEq + 'static>(
             "data-color": color.map(crate::Color::as_str),
             aria_label: if label.is_none() { aria_label } else { None },
             aria_labelledby: label.as_ref().map(|_| format!("{id}-label")),
+            ..strip,
             {children}
         }
     };

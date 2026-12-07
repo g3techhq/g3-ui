@@ -168,7 +168,7 @@ pub fn TabList(
     let mode = use_component_mode(mode.or(group_mode));
     let id = use_element_id("tablist", None);
     use_roving_selection(id.clone(), "[role=tab]", false);
-    use_horizontal_scroll(id.clone(), scrollable.unwrap_or(false));
+    let strip = use_horizontal_scroll(id.clone(), scrollable.unwrap_or(false));
     let in_toolbar = try_consume_context::<super::HeaderToolbarContext>().is_some();
 
     rsx! {
@@ -184,6 +184,7 @@ pub fn TabList(
             ),
             role: "tablist",
             aria_label,
+            ..strip,
             {children}
         }
     }

@@ -1,6 +1,7 @@
 //! Sideways scrolling for a strip that overflows its width: a scrollable
 //! [`SegmentGroup`](crate::SegmentGroup) or a [`Shelf`](crate::Shelf).
 use super::overlay::js_string;
+use dioxus::prelude::*;
 
 /// Touch already pans a strip natively. This adds the pointer cases a desktop
 /// needs, marks the edges that have more past them, and keeps a selected item
@@ -15,11 +16,14 @@ const SCRIPT: &str = include_str!("hscroll.js");
 
 /// Gives the element with this id sideways scrolling, once it is mounted.
 /// `enabled` lets a component switch it on only when it overflows by design.
-pub(crate) fn use_horizontal_scroll(id: String, enabled: bool) {
+/// Returns the listeners to spread into that element: on Dioxus Native the
+/// script's work is done in Rust (`native::use_strip`); empty in a web view.
+pub(crate) fn use_horizontal_scroll(id: String, enabled: bool) -> Vec<Attribute> {
     super::script::use_dom_script::<()>(
-        enabled.then(|| SCRIPT.replace("__ID__", &js_string(&id))),
+        crate::native::web_script(|| SCRIPT.replace("__ID__", &js_string(&id))).filter(|_| enabled),
         |_| {},
     );
+    crate::native::use_strip(&id, enabled)
 }
 
 #[cfg(test)]

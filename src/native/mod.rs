@@ -10,6 +10,8 @@
 use dioxus::prelude::*;
 
 #[cfg(feature = "native")]
+mod clock;
+#[cfg(feature = "native")]
 mod focus;
 #[cfg(feature = "native")]
 mod infinite;
@@ -18,9 +20,15 @@ mod place;
 #[cfg(feature = "native")]
 mod query;
 #[cfg(feature = "native")]
+mod rating;
+#[cfg(feature = "native")]
 mod refresher;
 #[cfg(feature = "native")]
 mod sheet;
+#[cfg(feature = "native")]
+mod strip;
+#[cfg(feature = "native")]
+mod swipe;
 #[cfg(feature = "native")]
 mod tabs;
 #[cfg(feature = "native")]
@@ -178,6 +186,158 @@ pub(crate) fn use_tabs_swipe(root_id: &str) -> Vec<Attribute> {
     #[cfg(not(feature = "native"))]
     {
         let _ = root_id;
+        Vec::new()
+    }
+}
+
+/// What opens or closes a swipe row from Rust on Dioxus Native (`"start"`,
+/// `"end"`, `"left"`, `"right"` or `"close"`).
+pub(crate) type SwipeCommand = std::rc::Rc<dyn Fn(&str)>;
+
+/// A swipe row with element id `id` on Dioxus Native (`swipe.js` in Rust):
+/// the listeners to spread into it, and what opens or closes it. `report`
+/// hears the script's messages, as `(kind, [offset, ratio, committed])`.
+/// Empty, and `None`, in a web view, where the script does it.
+pub(crate) fn use_swipe_row(
+    id: &str,
+    report: Callback<(&'static str, [f64; 3])>,
+) -> (Vec<Attribute>, Option<SwipeCommand>) {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        use_hook(|| {
+            let row = swipe::row(dom, id.to_string(), report);
+            (row.listeners, Some(row.command))
+        })
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, report);
+        (Vec::new(), None)
+    }
+}
+
+/// What a clock dial's press reports: a value it landed on, or its end
+/// (the script's `pick`, `release` and `cancel`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(
+    not(feature = "native"),
+    allow(dead_code, reason = "Only Dioxus Native reports these.")
+)]
+pub(crate) enum ClockGesture {
+    Pick(u8),
+    Release,
+    Cancel,
+}
+
+/// The listeners for pressing and dragging the hand of the clock face with
+/// element id `id` (`clock.js` in Rust), to spread into the face. Empty in a
+/// web view, where the script does it.
+pub(crate) fn use_clock_drag(id: &str, report: Callback<ClockGesture>) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        use_hook(|| clock::drag_listeners(dom, id.to_string(), report))
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, report);
+        Vec::new()
+    }
+}
+
+/// What a rating's drag reports: a value it landed on, or its end (the
+/// script's `input` and `commit`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(
+    not(feature = "native"),
+    allow(dead_code, reason = "Only Dioxus Native reports these.")
+)]
+pub(crate) enum RatingGesture {
+    Input(f64),
+    Commit,
+}
+
+/// The listeners for pressing and dragging across the stars of an
+/// interactive rating with element id `id` (`rating.js` in Rust), to spread
+/// into its row. Empty in a web view, where the script does it.
+pub(crate) fn use_rating_drag(id: &str, report: Callback<RatingGesture>) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        use_hook(|| rating::drag_listeners(dom, id.to_string(), report))
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, report);
+        Vec::new()
+    }
+}
+
+/// A strip that scrolls sideways (`hscroll.js` in Rust): the listeners to
+/// spread into the strip with element id `id`, which mark the ends with more
+/// past them as it scrolls or resizes. After each render it also keeps a
+/// scrollable segment's indicator under the selected button and, when the
+/// selection changes, scrolls the selected item into view. Empty in a web view
+/// and when `enabled` is false.
+pub(crate) fn use_strip(id: &str, enabled: bool) -> Vec<Attribute> {
+    #[cfg(feature = "native")]
+    {
+        let dom = Dom::use_dom();
+        let revealed =
+            use_hook(|| std::rc::Rc::new(std::cell::Cell::new(None::<blitz_dom::NodeId>)));
+        if enabled {
+            // After this render's changes reach the document, as the script's
+            // mutation observer runs after them.
+            let id = id.to_string();
+            let revealed = revealed.clone();
+            spawn(async move {
+                for wait in [0, 16, 50, 120] {
+                    dioxus_timers::sleep(std::time::Duration::from_millis(wait)).await;
+                    let done = dom.with(|document| {
+                        let first = revealed.get().is_none();
+                        let selected = strip::selected_in(document, &id);
+                        // Only a new selection moves the strip: a re-render for
+                        // anything else leaves it where the user scrolled it.
+                        if selected.is_some() && selected != revealed.get() {
+                            revealed.set(strip::reveal_selected(document, &id, !first));
+                        }
+                        let placed_now = strip::place_indicator(document, &id);
+                        strip::mark_edges(document, &id);
+                        (document.get_element_by_id(&id).is_some(), placed_now)
+                    });
+                    let Some((found, placed_now)) = done else {
+                        continue;
+                    };
+                    if placed_now {
+                        dioxus_timers::sleep(FRAME).await;
+                        dom.with(|document| strip::indicator_placed(document, &id));
+                    }
+                    if found {
+                        return;
+                    }
+                }
+            });
+        }
+        let id = id.to_string();
+        use_hook(move || {
+            let (scroll_id, resize_id) = (id.clone(), id);
+            vec![
+                listener("onscroll", move |_: Event<ScrollData>| {
+                    dom.with(|document| strip::mark_edges(document, &scroll_id));
+                }),
+                listener("onresize", move |_: Event<ResizeData>| {
+                    dom.with(|document| {
+                        strip::mark_edges(document, &resize_id);
+                        strip::place_indicator(document, &resize_id);
+                    });
+                }),
+            ]
+        })
+    }
+    #[cfg(not(feature = "native"))]
+    {
+        let _ = (id, enabled);
         Vec::new()
     }
 }

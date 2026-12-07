@@ -58,7 +58,7 @@ pub fn Shelf(
     let id = use_element_id("shelf", None);
     let track_id = format!("{id}-track");
     let title_id = format!("{id}-title");
-    use_horizontal_scroll(track_id.clone(), true);
+    let strip = use_horizontal_scroll(track_id.clone(), true);
     let labelled_by = title.is_some().then(|| title_id.clone());
     // A visible title names the row; the label only stands in when there is none.
     let aria_label = if title.is_none() { aria_label } else { None };
@@ -92,6 +92,7 @@ pub fn Shelf(
                 aria_label,
                 "data-gap": gap.unwrap_or_default().as_str(),
                 "data-snap": snap.unwrap_or(true).to_string(),
+                ..strip,
                 {children}
             }
         }

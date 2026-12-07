@@ -118,8 +118,24 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   reports the row it settles on, skipping disabled rows (`wheel.js`,
   `src/native/wheel.rs`). Dragging a column with a mouse, as the script lets
   a desktop browser do, is not ported.
-- **Not started:** swipe rows, reorder, horizontal strips, the rating and
-  clock pickers, and iOS.
+- **Swipe rows.** A row follows a sideways finger past a 10px slop, then
+  rests open on its buttons, activates, or leaves and collapses, with the
+  script's widths, thresholds and elastic pull; a held row reports a long
+  press after 500ms, and the keyboard and the actions button open and close
+  it (`swipe.js`, `src/native/swipe.rs`). Right-to-left rows and the stand-in
+  toast an activate swipe shows ahead of the app's own are not ported.
+- **Horizontal strips.** A finger pans and snaps a scrollable segment, tab
+  list or shelf natively; the port marks the ends with more past them (which
+  the stylesheet fades), slides a scrollable segment's indicator under its
+  selected button, and keeps the selected item in view (`hscroll.js`,
+  `src/native/strip.rs`). A mouse drag and a vertical wheel over a strip are
+  not ported.
+- **Rating and clock.** A press picks the star or the dial value under the
+  finger and a drag follows it, by whole or half stars, or by hours (on a
+  24-hour dial the inner ring for 13 to 23 and 0) and minutes (`rating.js` and `clock.js`,
+  `src/native/rating.rs` and `src/native/clock.rs`).
+- **Not started:** reorder, keeping a bottom sheet above the on-screen
+  keyboard (`sheet_keyboard.js`), and iOS.
 
 ## Smoothness
 
