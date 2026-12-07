@@ -28,7 +28,7 @@ required-features = ["playground"]
 playground = []
 # Render with Dioxus Native (Blitz) instead of a browser or a web view: the
 # behaviour the scripts provide is done in Rust (docs/native.md).
-native = ["dep:blitz-dom", "dep:blitz-traits", "dep:dioxus-native-dom"]
+native = ["dep:blitz-dom", "dep:blitz-traits", "dep:dioxus-native-dom", "g3-route-transitions?/native"]
 transitions = ["dep:g3-route-transitions"]
 
 [dependencies]
