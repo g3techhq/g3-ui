@@ -123,6 +123,10 @@ CSS a browser renders gets fixed in the engine, not worked around here.
 
 ## Smoothness
 
+A frame paints only what changed since the last one (Blitz's paint damage,
+over a frame vello_gpu kept): a turning picker wheel repaints the wheel, a
+toggle the toggle. See [native-performance.md](native-performance.md).
+
 How smooth scrolling and animations are is measured and recorded in
 [native-performance.md](native-performance.md): the engine's work per frame
 (`native/src/bin/frames.rs`, also on a device's own CPU) and the frames

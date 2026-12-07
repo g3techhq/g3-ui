@@ -251,6 +251,38 @@ fading scrim no longer draws an offscreen layer (Blitz `735886d0c`), which
 was most of the screen twice on its GPU; that has not been measured on the
 tablet yet.
 
+### Painting only what changed (2026-12-07)
+
+Blitz now paints only what changed since the last frame (its paint damage,
+Blitz `dce8317d7` and `705848482`), and vello_gpu keeps each frame to draw
+over (AnyRender `2237f0c2`). A frame with no damage is not drawn at all. The
+emulator, same gestures, `--features log-times` (which also prints each
+frame's damage), medians per frame:
+
+| Gesture | Window painted | Glyph runs | Blitz paint | vello_gpu commands | vello_gpu render |
+| --- | --- | --- | --- | --- | --- |
+| picker wheel flick, before | all | 53 | 2.3 ms | 2.4 ms | 5.2 ms |
+| picker wheel flick, after | 7% (the column) | 6 | 0.9 ms | 1.0 ms | 3.1–3.8 ms |
+| toggle switching, before | all | 47 | 2.0 ms | 2.1 ms | 1.0 ms |
+| toggle switching, after | 1% (the switch) | 2 | 0.7 ms | 0.7 ms | 1.0 ms |
+| long list swipe, after | 69% (the list) | 52 | 4.1 ms | 4.2 ms | 1.4 ms |
+
+On screen nothing changed on the emulator, which was already at 60: wheel
+flicks 57.7–58.0 fps (3–5% missed), toggles 57.5–60.2, the long list
+55.5–59.6. What it saves is the CPU's work for small changes and, on a
+device, the GPU's: the tablet spent most of a frame filling the whole screen
+for a toggle's few pixels. That is still to be measured there.
+
+Every kind of change is checked headlessly (Blitz's
+`tests/blitz-tests/tests/paint_damage.rs`): the damaged repaint drawn over
+the last frame must equal a full repaint pixel for pixel. Two things the
+emulator caught that those tests could not: dioxus-native's renderer did not
+pass the damage on (every frame was still painted whole), and with empty
+frames skipped a fling pushing against the end of the list ran the frame
+loop hundreds of times a second unpaced. Both are fixed (`705848482`).
+`BLITZ_FULL_REDRAW=1`, or dioxus-native's `full-redraw` feature, paints whole
+frames again.
+
 ### Flicker while scrolling, Galaxy Tab A (fixed 2026-12-06)
 
 Seen by eye while scrolling the long list; found and checked with screen

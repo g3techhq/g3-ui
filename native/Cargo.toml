@@ -72,8 +72,8 @@ dioxus-native = { git = "https://github.com/Gateway3B/blitz", branch = "g3", opt
 ] }
 # From the g3 fork of AnyRender, as the Blitz fork takes its renderer crates:
 # the two must agree on the types they share.
-anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875" }
-anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "a848b636d2f89ce1dd0f14229773e4998e8af875", features = ["multithreading"] }
+anyrender = { git = "https://github.com/Gateway3B/anyrender", rev = "2237f0c2a151d07962f63721c1a8181566314ee2" }
+anyrender_vello_cpu = { git = "https://github.com/Gateway3B/anyrender", rev = "2237f0c2a151d07962f63721c1a8181566314ee2", features = ["multithreading"] }
 kurbo = "0.13"
 peniko = "0.6.0"
 png = "0.18"
