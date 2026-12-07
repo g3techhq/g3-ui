@@ -175,6 +175,9 @@ fn BottomSheetPlaygroundDemo() -> Element {
                             crate::Item { key: "{label}", label, onclick: |_| {} }
                         }
                     }
+                    // Last, so an on-screen keyboard would cover it: the sheet
+                    // keeps it in view while it is typed in.
+                    crate::Input { label: "Round notes", placeholder: "Wind, pin positions, pace of play" }
                 }
             }
         }

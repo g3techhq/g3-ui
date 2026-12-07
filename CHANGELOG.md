@@ -57,7 +57,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the selected item in view (`hscroll.js`), and a press and drag picks a
   rating or a time on the clock dial (`rating.js`, `clock.js`), and a
   `ReorderList`'s rows and grid cells are dragged into a new order by their
-  handles (`reorder.js`). The feature
+  handles (`reorder.js`). Keeping a bottom sheet above the on-screen keyboard
+  (`sheet_keyboard.js`) needs no Rust version on Android, where the window
+  fits above the keyboard as a web view does. The feature
   depends on the Gateway3B/blitz fork and needs Rust 1.96. See
   `docs/native.md`.
 - `SwipeAction` takes `confirm` (and `confirm_color`): what an activate swipe
@@ -112,6 +114,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Playground
 
+- The BottomSheet demo ends with a notes field, so a sheet kept above an
+  on-screen keyboard can be tried on a phone.
 - A Charts guide, under Companion crates, shows g3-charts: a live Donut,
   Sunburst, TargetBars, LineChart and Sparkline, each following the
   playground's theme and platform, with its source and how to add the crate.

@@ -140,8 +140,14 @@ CSS a browser renders gets fixed in the engine, not worked around here.
   holds every item until the app's reorder lands (`reorder.js`,
   `src/native/reorder.rs`). The glide ignores `prefers-reduced-motion`,
   which the engine does not report.
-- **Not started:** keeping a bottom sheet above the on-screen keyboard
-  (`sheet_keyboard.js`), and iOS.
+- **The keyboard over a sheet** needs no port on Android: the shell fits
+  the window above the keyboard, as an Android web view resizes, and
+  scrolls the focused field into view, which is the case `sheet_keyboard.js`
+  leaves alone. A field at the bottom of an open sheet rises with the sheet
+  and stays in view (tried on the emulator with the BottomSheet demo's notes
+  field). On iOS the shell has to report the keyboard's height the same way;
+  that is part of the iOS port.
+- **Not started:** iOS.
 
 ## Smoothness
 

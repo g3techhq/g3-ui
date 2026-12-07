@@ -73,6 +73,11 @@ html, body { margin: 0; height: 100%; }
 .native-gallery { display: flex; height: 100vh; box-sizing: border-box; font-family: system-ui, sans-serif;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     --g3-safe-area-top: 0px; --g3-safe-area-right: 0px; --g3-safe-area-bottom: 0px; --g3-safe-area-left: 0px; }
+/* Sheets, toasts and dialogs sit in the window, not the frame, and reach
+   under the system's bars like a real app's: they keep clear of them. */
+.native-gallery .g3-overlay-layer {
+    --g3-safe-area-top: env(safe-area-inset-top); --g3-safe-area-right: env(safe-area-inset-right);
+    --g3-safe-area-bottom: env(safe-area-inset-bottom); --g3-safe-area-left: env(safe-area-inset-left); }
 .native-gallery-nav { flex: none; width: 200px; overflow-y: scroll; padding: 8px; border-right: 1px solid #d4d4d8;
     display: flex; flex-direction: column; gap: 2px; background: #fafafa; }
 .native-gallery-nav button { all: unset; padding: 6px 10px; border-radius: 6px; font: 14px system-ui, sans-serif; cursor: pointer; }
