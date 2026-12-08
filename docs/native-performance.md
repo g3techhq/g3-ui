@@ -283,6 +283,54 @@ loop hundreds of times a second unpaced. Both are fixed (`705848482`).
 `BLITZ_FULL_REDRAW=1`, or dioxus-native's `full-redraw` feature, paints whole
 frames again.
 
+### Scrolling the long list, Galaxy Tab A (2026-12-08)
+
+A scroll now moves the last frame's pixels and paints only the strip it
+uncovers (Blitz `91d04bac3`, `scroll_shift.rs`). Measured on the long list
+with `smoothness.mjs` (swipes of 1000 px in 300 ms, both ways, and 100 ms
+flings), and the GPU's own time per frame from timestamps (`log-times`,
+which also splits it into the move and the drawing):
+
+| State | fps | missed | GPU a frame (move + draw) |
+| --- | --- | --- | --- |
+| move only (dioxus-native forwarding fixed, Blitz `4c338f2f0`), `log-times` | – | – | 12.8 ms (3.4 + 9.3) |
+| + damage drawn in small patches (AnyRender `a8184b2`), `log-times` | 47–56 | 7–22% | 11.3 ms (3.7 + 7.6) |
+| + only the strip damaged (Blitz `319f912bc`), `log-times` | 56–58 | 3–5% | 7.8 ms (5.4 + 2.5) |
+| same, release build | 57.5–59.7 | 1–4% | – |
+
+One fling of nine measured lower (55.4 fps, 8% missed); every other run
+was at 57.5 or above, the flings at 59.3–59.7.
+
+Where the time went, and what changed:
+
+- **Drawing into the whole kept frame.** A render pass over the kept
+  1200×1920 target loads and stores all of it on this tiled GPU, however
+  little it draws. The damage is now drawn into small textures and copied
+  into place. Nothing changed on screen until the next two were fixed too:
+  the patches covered columns as tall as the list.
+- **Damage much bigger than the strip.** The overlay scrollbar's whole
+  strip was damaged on every frame it was shown (now only when its opacity
+  or hover changes; a scroll damages the thumb). And geometry summed in
+  `f32` put the list's edges at 325.00001: a column of pixels down each
+  side was painted again on every frame. Paint now snaps a scroll
+  container's clip to whole device pixels, as browsers do.
+- **Clipping to the damage.** Several damage rectangles made a path clip,
+  under which vello_gpu masks every fill: half of the CPU's 6.8 ms of
+  vello commands. The patches keep the drawing to the damage instead.
+- **A bug found on the way:** the header's shadow, drawn over the top of
+  the list, was carried down the list by the move when scrolling up
+  (lines across the rows). Where the move takes what is drawn over a
+  scroller is now painted again; a pixel test covers it.
+
+The move itself (two copies of the list's pixels through a scratch
+texture) is now most of the GPU's frame. The GPU's clock also falls as its
+load does, so a smaller frame does not take proportionally less time.
+
+Seen while measuring: after a fling reaches the end of the list, the page
+around it scrolls by about 60 px (the header slides up), and back when
+scrolling up. That is scroll chaining into an outer container about 60 px
+taller than the window, a layout question still to look at.
+
 ### Flicker while scrolling, Galaxy Tab A (fixed 2026-12-06)
 
 Seen by eye while scrolling the long list; found and checked with screen
