@@ -302,7 +302,32 @@ which also splits it into the move and the drawing):
 
 Before the spare texture one fling of nine measured lower (55.4 fps, 8%
 missed); with it every run of nine was at 58.3 or above. Each run still
-has one frame of about 35 ms, at the start of the gesture.
+had one frame of about 35 ms, at the start of the gesture.
+
+That frame was the finger's press. The row under it matched `:active` at
+once (it scales slightly) and was released when the touch became a
+scroll: each change relaid out the whole list (12 ms on the tablet), and
+the release refused the scroll's pixel move, so the list was painted whole
+(16 ms of painting, 27 ms in vello). Blitz now shows a touch's press only
+after the tap timeout (100 ms, as Chrome on Android), skips the relayout
+when a transform appears with nothing positioned inside, and moves the
+pixels past a change inside the scroller. Release build, same runs:
+
+| Gesture | fps | missed |
+| --- | --- | --- |
+| swipes, both ways (6 runs) | 57.5–59.2 | 1–4% |
+| flings (3 runs) | 59.7–60.1 | 0–1% |
+
+A swipe still loses one frame at its start: the first frame's scene takes
+11–15 ms to build against 4 ms a frame once the swipe runs. With a busy
+loop keeping the big cores' clock up the same swipes ran at 59.0–60.0 fps
+(0–2% missed), so that is the CPU waking from its idle clock; a real
+finger also gets Samsung's input booster, which `adb shell input` does
+not.
+
+The page that scrolled 60 px past the end of the list was the native
+gallery's frame: its app shell was the screen's height (`100dvh`) inside a
+page the system's bars make shorter. It now fills the page.
 
 Where the time went, and what changed:
 
@@ -331,11 +356,6 @@ now keeps a spare texture: the move copies the region into it once, with
 whatever the spare lacks outside the list, and the two swap. The GPU's
 clock also falls as its load does, so a smaller frame does not take
 proportionally less time.
-
-Seen while measuring: after a fling reaches the end of the list, the page
-around it scrolls by about 60 px (the header slides up), and back when
-scrolling up. That is scroll chaining into an outer container about 60 px
-taller than the window, a layout question still to look at.
 
 ### Flicker while scrolling, Galaxy Tab A (fixed 2026-12-06)
 
