@@ -297,9 +297,12 @@ which also splits it into the move and the drawing):
 | + damage drawn in small patches (AnyRender `a8184b2`), `log-times` | 47–56 | 7–22% | 11.3 ms (3.7 + 7.6) |
 | + only the strip damaged (Blitz `319f912bc`), `log-times` | 56–58 | 3–5% | 7.8 ms (5.4 + 2.5) |
 | same, release build | 57.5–59.7 | 1–4% | – |
+| + the move copied once, into a spare texture (AnyRender `f96fbb4`), `log-times` | 57.5–59.0 | 2–4% | 5.3 ms (2.7 + 2.7) |
+| same, release build | 58.3–59.3 | 1–3% | – |
 
-One fling of nine measured lower (55.4 fps, 8% missed); every other run
-was at 57.5 or above, the flings at 59.3–59.7.
+Before the spare texture one fling of nine measured lower (55.4 fps, 8%
+missed); with it every run of nine was at 58.3 or above. Each run still
+has one frame of about 35 ms, at the start of the gesture.
 
 Where the time went, and what changed:
 
@@ -322,9 +325,12 @@ Where the time went, and what changed:
   (lines across the rows). Where the move takes what is drawn over a
   scroller is now painted again; a pixel test covers it.
 
-The move itself (two copies of the list's pixels through a scratch
-texture) is now most of the GPU's frame. The GPU's clock also falls as its
-load does, so a smaller frame does not take proportionally less time.
+The move copied the list's pixels twice, through a scratch texture (a
+texture cannot be copied onto an overlapping part of itself). The renderer
+now keeps a spare texture: the move copies the region into it once, with
+whatever the spare lacks outside the list, and the two swap. The GPU's
+clock also falls as its load does, so a smaller frame does not take
+proportionally less time.
 
 Seen while measuring: after a fling reaches the end of the list, the page
 around it scrolls by about 60 px (the header slides up), and back when
