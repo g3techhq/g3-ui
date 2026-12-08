@@ -88,4 +88,9 @@ html, body { margin: 0; height: 100%; }
 .native-gallery-nav button[aria-current="page"] { background: #0a66d8; color: white; }
 .native-gallery-mode { font-weight: 600 !important; margin-bottom: 6px; }
 .native-gallery-page { flex: 1; min-width: 0; overflow-y: scroll; position: relative; }
+/* An app fills the screen (`100dvh`, and its route transition region at least that);
+   inside the frame it fills the page, which is the screen less the system's bars. At full
+   height it overflowed the page by them, and a fling past the end of a list scrolled the
+   whole page. */
+.native-gallery-page > .g3-app-shell { height: 100%; min-height: 0; }
 "#;
