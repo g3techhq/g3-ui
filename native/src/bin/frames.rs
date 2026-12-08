@@ -178,6 +178,19 @@ fn scenarios() -> Vec<Scenario> {
             frames: 20,
         },
         Scenario {
+            name: "gallery-select-open",
+            what: "a select's list opening, in the whole gallery",
+            page: PageSource::Gallery,
+            setup: |page| {
+                page.click("[data-page=Select]");
+                for _ in 0..30 {
+                    page.tick(1.0 / 60.0);
+                }
+            },
+            step: click_then_animate!(".g3-content [aria-haspopup=listbox]"),
+            frames: 60,
+        },
+        Scenario {
             name: "toggle",
             what: "a switch sliding over",
             page: PageSource::Demo("toggle"),
