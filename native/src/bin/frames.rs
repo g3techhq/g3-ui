@@ -11,6 +11,10 @@
 //! `paint` (building the scene the renderer rasterizes, recorded and thrown
 //! away). `moved` is how many of the frames drew something different from
 //! the frame before: a scenario that is not moving is not being measured.
+//! Paint covers only the frame's damage, as on a window that keeps its last
+//! frame: `painted` is the median share of the screen a frame painted, and
+//! `shifted` how many frames moved a scroller's pixels instead of painting
+//! them (Blitz's `ScrollShift`).
 //! Rasterizing is the GPU's work and is not in these numbers; on a
 //! device the present times tell (`g3/tools/smoothness.mjs` in the Blitz
 //! fork). The binary also runs from `adb shell` on an Android device, where
@@ -18,13 +22,13 @@
 
 use anyrender::Scene;
 use anyrender::recording::RenderCommand;
-use kurbo::Shape as _;
-use blitz_paint::paint_scene;
+use blitz_paint::paint_scene_damaged;
 use blitz_test_harness::Harness;
 use dioxus::prelude::Element;
 use dioxus_native_dom::DioxusDocument;
 use g3_ui::{ComponentMode, component_playground_demos};
 use g3_ui_native::{Screen, gallery, mount, mount_page, runtime, scenes, slug};
+use kurbo::Shape as _;
 use std::time::{Duration, Instant};
 
 type Page = Harness<DioxusDocument>;
@@ -236,6 +240,8 @@ fn options() -> Options {
 struct Frame {
     update: f64,
     paint: f64,
+    /// The share of the screen painted
+    painted: f64,
 }
 
 fn millis(duration: Duration) -> f64 {
@@ -286,7 +292,7 @@ fn main() {
         std::env::consts::ARCH,
     );
     println!(
-        "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13}",
+        "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13} | {:>7} {:>7}",
         "scenario",
         "frames",
         "moved",
@@ -294,7 +300,9 @@ fn main() {
         "paint med/p95/max",
         "frame med/p95/max",
         ">16.7",
-        "layers n/area"
+        "layers n/area",
+        "painted",
+        "shifted"
     );
 
     let mut json = String::from("[");
@@ -317,8 +325,9 @@ fn main() {
         (scenario.setup)(&mut page);
         // A frame that is not timed, so the first timed one is not the first
         // paint of the page.
-        let mut last = paint(&mut page, options.screen.scale, width, height);
+        let (mut last, ..) = paint(&mut page, options.screen.scale, width, height, true);
         let mut moved = 0;
+        let mut shifted = 0;
         // The most offscreen layers in one frame, and the most of the screen they
         // covered (summed): each is drawn twice on the GPU, once into the layer and
         // once onto what is under it.
@@ -331,11 +340,14 @@ fn main() {
             runtime.block_on(tokio::time::sleep(Duration::from_micros(16_667)));
             page.tick(1.0 / 60.0);
             let updated = Instant::now();
-            let scene = paint(&mut page, options.screen.scale, width, height);
+            let (scene, painted, shift) =
+                paint(&mut page, options.screen.scale, width, height, false);
             frames.push(Frame {
                 update: millis(updated - started),
                 paint: millis(updated.elapsed()),
+                painted,
             });
+            shifted += usize::from(shift);
             if scene != last {
                 moved += 1;
             }
@@ -348,6 +360,7 @@ fn main() {
         let update = summarize(frames.iter().map(|frame| frame.update));
         let painted = summarize(frames.iter().map(|frame| frame.paint));
         let whole = summarize(frames.iter().map(|frame| frame.update + frame.paint));
+        let share = summarize(frames.iter().map(|frame| frame.painted));
         let over = frames
             .iter()
             .filter(|frame| frame.update + frame.paint > 16.7)
@@ -359,7 +372,7 @@ fn main() {
             )
         };
         println!(
-            "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13}",
+            "{:<18} {:>6} {:>6} | {:>20} | {:>20} | {:>20} | {:>6} | {:>13} | {:>7} {:>7}",
             scenario.name,
             frames.len(),
             moved,
@@ -367,7 +380,9 @@ fn main() {
             triple(&painted),
             triple(&whole),
             over,
-            format!("{most_layers}/{:.0}%", most_cover * 100.0)
+            format!("{most_layers}/{:.0}%", most_cover * 100.0),
+            format!("{:.0}%", share.median * 100.0),
+            shifted
         );
 
         if json.len() > 1 {
@@ -400,24 +415,42 @@ fn layer_cover(scene: &Scene, width: u32, height: u32) -> (usize, f64) {
     for command in &scene.commands {
         if let RenderCommand::PushLayer(layer) = command {
             count += 1;
-            let bounds = layer.transform.transform_rect_bbox(layer.clip.bounding_box());
+            let bounds = layer
+                .transform
+                .transform_rect_bbox(layer.clip.bounding_box());
             area += bounds.intersect(screen).area();
         }
     }
     (count, area / screen.area())
 }
 
-/// Build the scene of the page as it is now.
-fn paint(page: &mut Page, scale: f32, width: u32, height: u32) -> Scene {
+/// Build the scene of the page as it is now: what its damage covers, or all of
+/// it when `whole`. Also the share of the screen painted, and whether a scroll
+/// moved the last frame's pixels instead.
+fn paint(page: &mut Page, scale: f32, width: u32, height: u32, whole: bool) -> (Scene, f64, bool) {
     let mut scene = Scene::new();
-    paint_scene(
+    let mut doc = page.base_mut();
+    let damage = doc.take_paint_damage();
+    let shift = doc.take_scroll_shift().is_some();
+    let screen = f64::from(width) * f64::from(height);
+    let rects = damage.rects().map(<[kurbo::Rect]>::to_vec);
+    let (rects, share) = match (&damage, whole) {
+        (blitz_dom::PaintDamage::None, false) => (Some(Vec::new()), 0.0),
+        (_, false) if rects.is_some() => {
+            let area: f64 = rects.iter().flatten().map(|rect| rect.area()).sum();
+            (rects, (area / screen).min(1.0))
+        }
+        _ => (None, 1.0),
+    };
+    paint_scene_damaged(
         &mut scene,
-        &mut page.base_mut(),
+        &mut doc,
         f64::from(scale),
         width,
         height,
         0,
         0,
+        rects.as_deref(),
     );
-    scene
+    (scene, share, shift && !whole)
 }
