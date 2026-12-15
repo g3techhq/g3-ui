@@ -14,9 +14,13 @@ const poll = async (read, expected) => {
   }
   assert.equal(await read(), expected);
 };
-// The Mobile preview fits under the header, so a sheet in it is never cut off.
+// The Mobile preview fits in the window, so a sheet in it is never cut off. On a
+// phone the frame takes the full width and starts below the intro, so it is
+// scrolled into view first; it must still be no taller than the window.
 const frameFits = async (page) => {
-  const frame = await page.locator('.g3-playground-preview').boundingBox();
+  const preview = page.locator('.g3-playground-preview');
+  await preview.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+  const frame = await preview.boundingBox();
   const height = page.viewportSize().height;
   assert.ok(frame.y >= 0 && frame.y + frame.height <= height, `the device frame (${Math.round(frame.y)}-${Math.round(frame.y + frame.height)}) must fit the ${height}px window`);
 };
