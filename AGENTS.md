@@ -176,7 +176,7 @@ itself to the rules the apps follow (g3-stack's `docs/dioxus/patterns.md`):
 
 ### Dependencies
 
-- Pin `dioxus*` and `manganis` exactly, `=0.8.0-alpha.3`, and the ecosystem
+- Pin `dioxus*` and `manganis` exactly, `=0.8.0-alpha.4`, and the ecosystem
   crates to their matching alphas. They resolve to the fork through
   `[patch.crates-io]` in `Cargo.toml` and `playground/Cargo.toml` (each is its
   own root, so both carry the block). The `dx` CLI must come from the same
@@ -184,8 +184,8 @@ itself to the rules the apps follow (g3-stack's `docs/dioxus/patterns.md`):
 - Manifests name remote sources only. Local sibling checkouts come from the
   shared `Projects/.cargo/config.toml` outside the repository, so
   `Cargo.lock` is not committed while it points at them.
-- Nothing is published to crates.io while g3-ui depends on the fork: a
-  release that builds only with a `[patch]` is broken for everyone else.
+- A release must build with upstream Dioxus from crates.io and no `[patch]`:
+  one that builds only with a `[patch]` is broken for everyone else.
 
 ---
 

@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+Built on Dioxus `=0.8.0-alpha.4` and g3-route-transitions 0.6. Apps change
+their requirement to `g3-ui = "0.7"`.
+
 ### Fixed
 
 - `Refresher` claims a downward drag at the top of its scroll area before the
@@ -86,11 +91,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   also named itself the route-transition segment: two segments aborted the
   library's slide, and on a push the whole page slid sideways. On a
   scrolled page the header now stays above the moving screens.
-
-## [0.7.0] - not yet released
-
-Built on Dioxus 0.8 (the Gateway3B fork until 0.8.0 is published) and
-g3-route-transitions 0.6. Apps change their requirement to `g3-ui = "0.7"`.
 
 ### Breaking changes
 
