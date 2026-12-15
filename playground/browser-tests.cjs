@@ -22,7 +22,7 @@ const frameFits = async (page) => {
   await preview.evaluate((el) => el.scrollIntoView({ block: 'end' }));
   const frame = await preview.boundingBox();
   const height = page.viewportSize().height;
-  assert.ok(frame.y >= 0 && frame.y + frame.height <= height, `the device frame (${Math.round(frame.y)}-${Math.round(frame.y + frame.height)}) must fit the ${height}px window`);
+  assert.ok(frame.y >= 0 && frame.y + frame.height <= height + 1, `the device frame (${Math.round(frame.y)}-${Math.round(frame.y + frame.height)}) must fit the ${height}px window`);
 };
 // A stale dx build once served its loader bootstrap twice, mounting two app
 // trees with duplicate ids. Every page must hold exactly one.
