@@ -33,19 +33,19 @@ Run `just showreel --capture` to refresh the footage and render it.
 ```toml
 [dependencies]
 dioxus = { version = "=0.8.0-alpha.4", features = ["router"] }
-g3-ui = "0.7"
+g3-ui = "0.8"
 ```
 
-0.7 builds against Dioxus `=0.8.0-alpha.4`; 0.6 targets Dioxus 0.7.9. The g3
-apps build with a [fork of Dioxus](https://github.com/Gateway3B/dioxus) that
-carries mobile and store-release fixes (`Cargo.toml` here shows the patch
+0.7 and later build against Dioxus `=0.8.0-alpha.4`; 0.6 targets Dioxus 0.7.9.
+The g3 apps build with a [fork of Dioxus](https://github.com/Gateway3B/dioxus)
+that carries mobile and store-release fixes (`Cargo.toml` here shows the patch
 block), but g3-ui does not need it.
 
 Enable the optional route-transition integration when your app also uses `g3-route-transitions`:
 
 ```toml
 [dependencies]
-g3-ui = { version = "0.7", features = ["transitions"] }
+g3-ui = { version = "0.8", features = ["transitions"] }
 g3-route-transitions = "0.6"
 ```
 

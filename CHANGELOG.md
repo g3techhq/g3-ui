@@ -4,7 +4,17 @@ All notable changes to `g3-ui` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-17
+
+Built on g3-route-transitions 0.7, which uses g3-native-plugins 0.7. Apps
+change their requirement to `g3-ui = "0.8"`, with g3-route-transitions 0.7 and
+g3-native-plugins 0.7: on 0.7, g3-ui pulled route-transitions 0.6, and an app
+on 0.7 built both, so a sheet's Back layer registered in the copy the app's
+Back hook does not read.
+
+### Changed
+
+- **Breaking:** the `transitions` feature depends on g3-route-transitions 0.7.
 
 ## [0.7.0] - 2026-12-14
 
