@@ -10,8 +10,8 @@ dioxus-code = { version = "=0.2.0-alpha.4", features = ["runtime", "lang-toml"] 
 dioxus-icons = "=0.2.0-alpha.4"
 # Shown in the Charts guide. Built on g3-ui, so the patch below points its
 # g3-ui at this checkout.
-g3-charts = "0.1"
-g3-route-transitions = "0.6"
+g3-charts = "0.2"
+g3-route-transitions = "0.7"
 g3-ui = { path = "..", features = ["playground", "transitions"] }
 gloo-timers = { version = "0.3", features = ["futures"] }
 manganis = "=0.8.0-alpha.4"
