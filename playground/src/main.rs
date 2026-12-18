@@ -192,18 +192,11 @@ fn main() {
 #[component]
 fn App() -> Element {
     use_browser_history_transitions::<Route>();
-    // The default page template leaves `<html lang>` empty, so screen readers
-    // guess the language of every page.
-    use_effect(|| {
-        document::eval("document.documentElement.lang = 'en';");
-    });
 
+    // `lang`, the description and the link-preview tags are in `index.html`,
+    // where crawlers that never run the wasm still see them.
     rsx! {
-        document::Title { "g3-ui playground" }
-        document::Meta {
-            name: "description",
-            content: "Live gallery and guides for g3-ui, Ionic-style iOS and Material components for Dioxus.",
-        }
+        document::Title { "g3-ui: iOS and Material components for Dioxus" }
         document::Link { rel: "icon", r#type: "image/svg+xml", href: FAVICON }
         Router::<Route> {}
     }

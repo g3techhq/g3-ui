@@ -16,17 +16,12 @@ Mobile-first [Dioxus](https://dioxuslabs.com/) components inspired by [Ionic](ht
   >
 </p>
 
-`g3-ui` is a component library for Dioxus web and desktop/android/ios using web view. It may be expanded to work with Dioxus Native (blitz) in the future. Components try to be compatible with desktop and mobile sizing as much as possible. Every component has iOS and Material Design (MD) styling,
-CSS-variable theming, and WAI-ARIA semantics. The Rust crate name is `g3_ui`.
+**[Live gallery and guides →](https://g3ui.g3tech.net/)**
 
-## Product reel
-
-[The G3 Stack](showreel/README.md) is a regeneratable 68-second showcase:
-one floating device morphing through phone, landscape phone, tablet and desktop,
-with live playground and Media Mancer screens,
-route transitions, themes, charts, and an original synthesized soundtrack.
-The current cut has no captions and plays at 60 fps.
-Run `just showreel --capture` to refresh the footage and render it.
+`g3-ui` is a component library for Dioxus apps on the web and in desktop, Android and iOS
+web views. Components work at phone and desktop sizes alike, with responsive shells that
+switch between a tab bar and a navigation rail. Every component has iOS and Material Design
+(MD) styling, CSS-variable theming, and WAI-ARIA semantics. The Rust crate name is `g3_ui`.
 
 ## Install
 
@@ -46,7 +41,7 @@ Enable the optional route-transition integration when your app also uses `g3-rou
 ```toml
 [dependencies]
 g3-ui = { version = "0.8", features = ["transitions"] }
-g3-route-transitions = "0.6"
+g3-route-transitions = "0.7"
 ```
 
 The minimum supported Rust version is 1.88.
@@ -171,7 +166,7 @@ inputs from the same signals and validate before sending.
 | `Searchbar` | Uses the debounced text contract; clearing is immediate. |
 | `Range` | `oninput` while moving; `onchange` on native commit. |
 | Selection controls, tabs, calendar, stepper | `onchange` after a user selection, including keyboard selection. |
-| `DatePicker`, `TimePicker` | `onchange` on confirmation (or Clear); cancelling preserves the committed signal. |
+| `DatePicker`, `TimePicker` | `onchange` on confirmation; cancelling preserves the committed signal. |
 | `Modal`, sheets, popovers | `on_dismiss` for component-initiated dismissal, including `dismiss_top()`. Setting `open` yourself does not call it. |
 | `Toast` | `on_dismiss` for every close, including timer and owner-initiated closes. |
 
@@ -616,9 +611,18 @@ without extra specificity or `!important`. Components accept a `class` prop. `Bu
 `data-*`. Component state is exposed as `data-state` and
 ARIA attributes (`[data-state="open"]`, `[aria-checked="true"]`) rather than modifier classes.
 
-## Upgrading From 0.3
+## Upgrading
 
-0.4 renames most of the API. [CHANGELOG.md](CHANGELOG.md) lists every change; the common ones are:
+[CHANGELOG.md](https://github.com/g3techhq/g3-ui/blob/main/CHANGELOG.md) lists every change.
+The breaking steps since 0.6:
+
+| From | To | What to change |
+| --- | --- | --- |
+| 0.6 | 0.7 | Dioxus 0.7.9 becomes `=0.8.0-alpha.4`: pin every `dioxus*` crate and `manganis` to it. Timers come from `dioxus-timers` (drop any `dioxus-sdk-time` patch). `dioxus::prelude` now exports its own `InputType`, so name g3-ui's explicitly (`use g3_ui::prelude::InputType;`) where you glob-import both. |
+| 0.7 | 0.8 | With `transitions`, require `g3-route-transitions = "0.7"` (and `g3-native-plugins = "0.7"` if you use it). Mixing 0.6 and 0.7 builds two copies of the crate and breaks Back handling in sheets. |
+
+<details>
+<summary>Upgrading from 0.3: the common 0.4 renames</summary>
 
 | 0.3 | 0.4 |
 | --- | --- |
@@ -638,44 +642,19 @@ ARIA attributes (`[data-state="open"]`, `[aria-checked="true"]`) rather than mod
 | `--color-*` variables | `--g3-color-*` |
 | `Theme::with_focused`, `focused` | `Theme::with_accent`, `accent` |
 
+</details>
+
 ## Playground
 
-The [deployed interactive component gallery](https://g3ui.g3tech.net/) is built from `playground/`
-inside this repository. It renders every component with live controls. Switch between MD and iOS,
-and between Mobile and Desktop frames, to see the same tree in a compact and a wide shell. Every
-demo has a stable URL such as `/components/button`.
+The [interactive component gallery](https://g3ui.g3tech.net/) renders every component with live
+controls. Switch between MD and iOS, and between Mobile and Desktop frames, to see the same tree in
+a compact and a wide shell. Every demo has a stable URL such as
+[`/components/button`](https://g3ui.g3tech.net/components/button). The
+[`/transitions` showcase](https://g3ui.g3tech.net/transitions) composes the real app shell,
+navigation, cards, lists and a routed sheet with `g3-route-transitions`.
 
-The deployed [`/transitions` showcase](https://g3ui.g3tech.net/transitions) composes the real app
-shell, header, content, navigation, cards, lists, buttons, and segmented controls with
-`g3-route-transitions`, including a routed sheet.
-
-The manifests' `[patch.crates-io]` blocks name the remote forks. To build against sibling
-checkouts of Dioxus, `dioxus-icons` or `g3-route-transitions`, override those entries with
-`path = ...` patches in a `.cargo/config.toml` outside this repository (a config patch wins over
-a manifest patch), and keep the resulting `Cargo.lock` out of commits.
-
-```powershell
-cd playground
-dx serve
-```
-
-To type-check the playground without launching a dev server:
-
-```powershell
-cargo check --manifest-path playground/Cargo.toml
-```
-
-To regenerate the transition showcase media while the playground is running on port 8080, install
-the optional capture dependency and run the recording recipe. The tour pauses for more than a
-second between animations so each transition is readable.
-
-```powershell
-npm ci --prefix playground
-just record-transitions
-```
-
-Production images are published to the GitHub Container Registry. See
-[`deploy/README.md`](deploy/README.md) for Portainer and Docker Compose instructions.
+To run the gallery locally, or to work on g3-ui itself, see
+[CONTRIBUTING.md](https://github.com/g3techhq/g3-ui/blob/main/CONTRIBUTING.md).
 
 ## Browser and WebView Requirements
 
@@ -694,11 +673,6 @@ is an opt-in exception; prefer completion callbacks. `InfiniteScroll` paginates 
 virtualize rows: bound or window large lists in the app. Profile release builds on target devices
 before changing rendering, blur, or shared theme storage based on performance assumptions.
 
-Run `just pre-push` for Rust, markup, script behavior/disposal, and spelling checks. With the
-playground already running, `npm ci --prefix playground` and `just browser-test` run the real-browser
-regressions (install Playwright browsers first with `npx --prefix playground playwright install chromium`).
-See [the runtime test guide](https://github.com/g3techhq/g3-ui/blob/main/docs/testing.md) for the matrix and Android checks.
-
 ## License
 
-Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) at your option.
+Licensed under either of [MIT](https://github.com/g3techhq/g3-ui/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/g3techhq/g3-ui/blob/main/LICENSE-APACHE) at your option.

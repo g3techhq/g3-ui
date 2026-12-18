@@ -18,7 +18,7 @@ tawny, and the g3-stack template.
 | Dioxus | 0.8.0-alpha.4, from the [Gateway3B/dioxus](https://github.com/Gateway3B/dioxus) fork | the fork's `G3-PATCHES.md` and `packages/`, and g3-stack's `docs/dioxus/patterns.md` |
 | dioxus-icons | 0.2.0-alpha.4 | from crates.io, built on the Dioxus crates the fork patches in |
 | dioxus-timers | 0.8.0-alpha.4 | part of the Dioxus repo; patched from the Gateway3B/dioxus fork like the other Dioxus crates |
-| g3-route-transitions (optional, `transitions`) | 0.5 | [README](https://github.com/g3techhq/g3-route-transitions) |
+| g3-route-transitions (optional, `transitions`) | 0.7 | [README](https://github.com/g3techhq/g3-route-transitions) |
 | Rust | 1.88+, edition 2024 | `rust-toolchain.toml` |
 
 **Your training data is probably wrong about this Dioxus.** It is upstream

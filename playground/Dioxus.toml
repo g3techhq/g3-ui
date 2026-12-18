@@ -5,7 +5,7 @@ out_dir = "dist"
 
 
 [web.app]
-title = "g3-ui playground"
+title = "g3-ui: iOS and Material components for Dioxus"
 
 [web.watcher]
 reload_html = true
