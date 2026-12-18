@@ -635,6 +635,7 @@ The breaking steps since 0.6:
 | --- | --- | --- |
 | 0.6 | 0.7 | Dioxus 0.7.9 becomes `=0.8.0-alpha.4`: pin every `dioxus*` crate and `manganis` to it. Timers come from `dioxus-timers` (drop any `dioxus-sdk-time` patch). `dioxus::prelude` now exports its own `InputType`, so name g3-ui's explicitly (`use g3_ui::prelude::InputType;`) where you glob-import both. |
 | 0.7 | 0.8 | With `transitions`, require `g3-route-transitions = "0.7"` (and `g3-native-plugins = "0.7"` if you use it). Mixing 0.6 and 0.7 builds two copies of the crate and breaks Back handling in sheets. |
+| 0.8 | 0.9 | With `transitions`, require `g3-route-transitions = "0.8"`; `to:` and `BackButton` then animate, so replace `onclick: … animated_navigate(Route::X {})` with `to: Route::X {}` and BackButton wrappers with `BackButton { default_to }`, and drop `set_platform` next to `set_mode`. `NavItem` with `to` is current beneath its route too (`exact: true` for the old match). `Theme.color_scheme` is a `ColorScheme`; `SortHeader`'s `onsort`/`end` are `on_sort`/`align: ColumnAlign::End`. Apps' `confirm_destructive` and `LoadFailed` helpers can go: g3-ui has both. |
 
 <details>
 <summary>Upgrading from 0.3: the common 0.4 renames</summary>

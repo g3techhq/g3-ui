@@ -263,6 +263,53 @@ async function main() {
         throw error;
       } finally { await context.close(); }
     }
+
+    // With the `transitions` feature, `to:` and BackButton navigate through
+    // g3-route-transitions: a plain click runs a View Transition, while a
+    // modified click is left to the browser. Motion is on here, unlike the
+    // contexts above, or the transitions are skipped.
+    const navigation = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await navigation.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(String(error)));
+      await page.goto(`${origin}/transitions`);
+      await singleRoot(page);
+      await page.evaluate(() => {
+        window.__viewTransitions = 0;
+        const start = document.startViewTransition.bind(document);
+        document.startViewTransition = (...args) => {
+          window.__viewTransitions++;
+          return start(...args);
+        };
+      });
+      const transitions = () => page.evaluate(() => window.__viewTransitions);
+      const pathname = () => new URL(page.url()).pathname;
+      const album = page.getByRole('link', { name: 'Open album', exact: true });
+      assert.equal(await album.getAttribute('href'), '/transitions/album', 'a to: destination is a real link');
+
+      const [opened] = await Promise.all([navigation.waitForEvent('page'), album.click({ modifiers: ['ControlOrMeta'] })]);
+      await opened.close();
+      assert.equal(pathname(), '/transitions', 'a modified click does not navigate in the page');
+      assert.equal(await transitions(), 0);
+
+      await album.click();
+      await poll(pathname, '/transitions/album');
+      assert.equal(await transitions(), 1, 'a plain click animates');
+
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await poll(pathname, '/transitions');
+      assert.equal(await transitions(), 2, 'Back animates');
+
+      await page.goto(`${origin}/transitions/radio/episode`);
+      await singleRoot(page);
+      await poll(() => page.locator('.g3-nav-item[aria-label="Radio"]').first().getAttribute('aria-current'), 'page');
+      assert.deepEqual(errors, []);
+      console.log('PASS navigation: to: and Back animate, modified clicks stay native, nav items show current');
+    } catch (error) {
+      await navigation.pages()[0]?.screenshot({ path: path.join(output, 'navigation-failure.png') }).catch(() => {});
+      throw error;
+    } finally { await navigation.close(); }
   } finally { await browser.close(); }
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });
