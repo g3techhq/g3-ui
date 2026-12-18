@@ -54,8 +54,10 @@ for apps already on `"0.7"`.
   behaviour, or `selected` to decide yourself. A `to` of `/` still matches only
   `/`.
 - With the `transitions` feature, `set_mode` (and `init_auto_mode`) also sets
-  g3-route-transitions' `Platform` to match. Apps that called
-  `g3_route_transitions::set_platform` next to `set_mode` can drop that call.
+  g3-route-transitions' `Platform` to match, and so does the outermost
+  `AppWrapper`'s `mode`, from an effect so a server render never writes the
+  process-wide platform. Apps can drop their own
+  `g3_route_transitions::set_platform` calls.
 
 ### Fixed
 

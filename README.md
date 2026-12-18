@@ -581,7 +581,8 @@ Navigation animates too. Call `use_browser_history_transitions::<Route>()` once,
 `Router::<Route>`, and every `to:` destination (`Button`, `Item`, `NavItem`, `Card`,
 `FabButton`) and every `BackButton` runs the route's transition. There's no
 `animated_navigate` to call yourself. Links stay real `<a href>`s, so a modified or middle
-click still opens a new tab, and setting `g3_ui::set_mode` also sets the motion platform.
+click still opens a new tab. The motion follows the mode: the outermost `AppWrapper`'s `mode`
+(or `g3_ui::set_mode`) also sets g3-route-transitions' platform.
 
 ```rust,ignore
 rsx! {

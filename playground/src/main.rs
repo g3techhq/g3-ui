@@ -2,9 +2,7 @@
 use dioxus::prelude::*;
 use dioxus_code::{Code, CodeTheme, Language, SourceCode, Theme};
 use dioxus_icons::lucide::{Menu as MenuIcon, Package, Search};
-use g3_route_transitions::{
-    Platform, RouteTransitions, animated_navigate, set_platform, use_browser_history_transitions,
-};
+use g3_route_transitions::{RouteTransitions, animated_navigate, use_browser_history_transitions};
 use g3_ui::{
     AppWrapper, Button, ButtonFill, ButtonSize, ComponentMode, ComponentPlaygroundDemo, Header,
     Item, List, ListLines, Look, NavigationDrawer, SegmentButton, SegmentGroup, Select,
@@ -259,10 +257,6 @@ fn Playground() -> Element {
     let active_viewport = viewport();
     let compact_shell = use_compact_shell();
     let is_compact = compact_shell().unwrap_or(false);
-    set_platform(match active_mode {
-        ComponentMode::Ios => Platform::Ios,
-        ComponentMode::Md => Platform::Material,
-    });
     // The wide-shell drawer is a persistent `NavigationDrawer` that reserves
     // its own space beside the page, so it is part of the layout rather than
     // something to summon - it opens with the page. A phone has no room to

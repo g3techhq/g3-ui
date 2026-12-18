@@ -191,6 +191,10 @@ pub fn AppWrapper(
     /// Set it in an app rendered on a server. Without it the server renders
     /// Material while an iPhone's browser detects iOS, and the hydrated page
     /// keeps the server's markup.
+    ///
+    /// With the `transitions` feature, the outermost wrapper's mode also sets
+    /// g3-route-transitions' `Platform` in the browser, so navigation moves
+    /// the way the components look.
     mode: Option<ComponentMode>,
     /// Color tokens. Defaults to an enclosing provider's theme, then
     /// [`Theme::default_light`]. Seeds the writable [`crate::use_theme`] state;
@@ -280,6 +284,24 @@ pub fn AppWrapper(
             let _ = document::eval(&script).await;
         });
     });
+
+    // The root shell's mode also picks the route-transition motion, so an app
+    // that sets `mode` here needs no `set_platform` of its own. In an effect,
+    // because the platform is process-wide and a server render must not
+    // write it; navigation only animates in the browser anyway.
+    #[cfg(feature = "transitions")]
+    {
+        let platform_mode = crate::state::use_synced_signal(mode);
+        use_effect(move || {
+            let mode = platform_mode();
+            if is_root_shell {
+                g3_route_transitions::set_platform(match mode {
+                    ComponentMode::Ios => g3_route_transitions::Platform::Ios,
+                    ComponentMode::Md => g3_route_transitions::Platform::Material,
+                });
+            }
+        });
+    }
 
     let layout = layout.unwrap_or(true);
     let overlay_region = cfg!(feature = "transitions") && route_transition_overlay.unwrap_or(true);

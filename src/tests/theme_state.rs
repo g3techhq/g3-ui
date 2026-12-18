@@ -342,3 +342,25 @@ fn the_global_mode_is_shared_by_every_thread() {
     let seen = std::thread::spawn(crate::get_mode).join().unwrap();
     assert_eq!(seen, ComponentMode::Ios);
 }
+
+#[cfg(feature = "transitions")]
+#[tokio::test]
+async fn the_root_wrapper_mode_sets_the_motion_platform() {
+    use g3_route_transitions::{Platform, platform, set_platform};
+    fn app() -> Element {
+        rsx! {
+            AppWrapper { mode: ComponentMode::Ios,
+                // A nested wrapper does not claim the platform.
+                AppWrapper { mode: ComponentMode::Md, "Body" }
+            }
+        }
+    }
+    set_platform(Platform::Material);
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    // Rendering alone writes nothing: a server render must not.
+    assert_eq!(platform(), Platform::Material);
+    // Effects run on the next pass, as they would in the browser.
+    dom.render_immediate(&mut dioxus::core::NoOpMutations);
+    assert_eq!(platform(), Platform::Ios);
+}
