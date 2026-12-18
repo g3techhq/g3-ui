@@ -168,13 +168,10 @@ fn TransitionScreen(screen: ShowcaseScreen) -> Element {
                         start: matches!(screen, ShowcaseScreen::Album | ShowcaseScreen::Episode)
                             .then(|| rsx! {
                                 g3_ui::BackButton {
-                                    onclick: move |_| {
-                                        let destination = if screen == ShowcaseScreen::Episode {
-                                            Route::TransitionRadio {}
-                                        } else {
-                                            Route::TransitionListen {}
-                                        };
-                                        spawn(go(destination));
+                                    default_to: if screen == ShowcaseScreen::Episode {
+                                        Route::TransitionRadio {}
+                                    } else {
+                                        Route::TransitionListen {}
                                     },
                                 }
                             }),
@@ -218,14 +215,14 @@ fn ListenContent() -> Element {
             div { class: "transition-showcase-actions",
                 Button {
                     size: ButtonSize::Sm,
-                    onclick: move |_| async move { go(Route::TransitionAlbum {}).await },
+                    to: Route::TransitionAlbum {},
                     "Open album"
                 }
 
                 Button {
                     size: ButtonSize::Sm,
                     fill: ButtonFill::Outline,
-                    onclick: move |_| async move { go(Route::TransitionQueue {}).await },
+                    to: Route::TransitionQueue {},
                     "Open queue"
                 }
             }
@@ -286,7 +283,7 @@ fn RadioContent() -> Element {
             div { class: "transition-showcase-actions",
                 Button {
                     size: ButtonSize::Sm,
-                    onclick: move |_| async move { go(Route::TransitionEpisode {}).await },
+                    to: Route::TransitionEpisode {},
                     "Open episode"
                 }
             }
@@ -377,9 +374,7 @@ fn QueueScreen() -> Element {
                 start: rsx! {
                     g3_ui::BackButton {
                         label: "Listen",
-                        onclick: move |_| {
-                            spawn(go(Route::TransitionListen {}));
-                        },
+                        default_to: Route::TransitionListen {},
                     }
                 },
             }
@@ -398,7 +393,7 @@ fn QueueScreen() -> Element {
 
                     Button {
                         expand: ButtonExpand::Block,
-                        onclick: move |_| async move { go(Route::TransitionListen {}).await },
+                        to: Route::TransitionListen {},
                         "Done"
                     }
                 }
@@ -418,34 +413,26 @@ fn ShowcaseNav(selected: ShowcaseScreen, compact: Option<AdaptiveNavCompact>) ->
                 label: "Listen",
                 selected: matches!(selected, ShowcaseScreen::Listen | ShowcaseScreen::Queue | ShowcaseScreen::Album),
                 icon: rsx! { Headphones { size: 20 } },
-                onclick: move |_| {
-                    spawn(go(Route::TransitionListen {}));
-                },
+                to: Route::TransitionListen {},
             }
             NavItem {
                 label: "Library",
                 selected: matches!(selected, ShowcaseScreen::Library(_)),
                 icon: rsx! { Library { size: 20 } },
-                onclick: move |_| {
-                    spawn(go(Route::TransitionLibrary { tab: 0 }));
-                },
+                to: Route::TransitionLibrary { tab: 0 },
             }
             NavItem {
                 label: "Radio",
                 selected: matches!(selected, ShowcaseScreen::Radio | ShowcaseScreen::Episode),
                 icon: rsx! { Radio { size: 20 } },
-                onclick: move |_| {
-                    spawn(go(Route::TransitionRadio {}));
-                },
+                to: Route::TransitionRadio {},
             }
             NavItem {
                 label: "Profile",
                 selected: selected == ShowcaseScreen::Profile,
                 group: NavItemGroup::Secondary,
                 icon: rsx! { CircleUserRound { size: 20 } },
-                onclick: move |_| {
-                    spawn(go(Route::TransitionProfile {}));
-                },
+                to: Route::TransitionProfile {},
             }
         }
     }

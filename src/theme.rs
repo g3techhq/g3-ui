@@ -1059,12 +1059,21 @@ static GLOBAL_MODE: AtomicU8 = AtomicU8::new(0);
 /// [`AppWrapper`](crate::AppWrapper) instead: the server cannot see the
 /// device, so a mode detected in the browser would differ from the one the
 /// server rendered, and hydration keeps the server's.
+///
+/// With the `transitions` feature it also sets g3-route-transitions'
+/// [`Platform`](g3_route_transitions::Platform) to match, so screens drawn in
+/// one mode animate with that mode's motion.
 pub fn set_mode(mode: ComponentMode) {
     let code = match mode {
         ComponentMode::Md => 1,
         ComponentMode::Ios => 2,
     };
     GLOBAL_MODE.store(code, Ordering::Relaxed);
+    #[cfg(feature = "transitions")]
+    g3_route_transitions::set_platform(match mode {
+        ComponentMode::Ios => g3_route_transitions::Platform::Ios,
+        ComponentMode::Md => g3_route_transitions::Platform::Material,
+    });
 }
 
 /// The global mode: whatever [`set_mode`] set, or else [`detect_platform_mode`].

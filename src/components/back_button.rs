@@ -1,6 +1,6 @@
 //! A header button that goes back.
 use super::pressable::Destination;
-use crate::components::pressable::{Pressable, Target};
+use crate::components::pressable::{Pressable, Target, use_navigation};
 use crate::theme::{ComponentMode, classes, merge_classes, use_component_mode, use_strings};
 use dioxus::prelude::*;
 use dioxus::router::RouterContext;
@@ -12,6 +12,12 @@ use dioxus_icons::lucide::{ArrowLeft, ChevronLeft};
 /// With no `onclick`, it goes back in the router's history, or navigates to
 /// `default_to` when there is nothing to go back to. It shows a chevron and
 /// label on iOS and an arrow on Material Design.
+///
+/// With the `transitions` feature, in an app that calls
+/// `g3_route_transitions::use_browser_history_transitions::<Route>()`, both
+/// animate, as `animated_back_or_navigate(default_to)` does: the fallback is
+/// pushed or replaced by the route rules. Without it, the fallback replaces
+/// the current entry.
 ///
 /// ```
 /// # use dioxus::prelude::*;
@@ -47,6 +53,7 @@ pub fn BackButton(
     let strings = use_strings();
     let label = label.unwrap_or_else(|| strings.read().back.clone());
     let router = try_consume_context::<RouterContext>();
+    let navigation = use_navigation();
     let handle = move |event: MouseEvent| {
         if let Some(onclick) = onclick {
             onclick.call(event);
@@ -55,6 +62,9 @@ pub fn BackButton(
         let Some(router) = router else {
             return;
         };
+        if navigation.back_or_navigate(default_to.clone().target()) {
+            return;
+        }
         if router.can_go_back() {
             router.go_back();
         } else if let Some(target) = default_to.clone().target() {

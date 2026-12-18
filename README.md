@@ -577,6 +577,21 @@ Layout rules:
 
 See the `g3-route-transitions` README for the route metadata that decides which transition runs.
 
+Navigation animates too. Call `use_browser_history_transitions::<Route>()` once, above
+`Router::<Route>`, and every `to:` destination (`Button`, `Item`, `NavItem`, `Card`,
+`FabButton`) and every `BackButton` runs the route's transition. There's no
+`animated_navigate` to call yourself. Links stay real `<a href>`s, so a modified or middle
+click still opens a new tab, and setting `g3_ui::set_mode` also sets the motion platform.
+
+```rust,ignore
+rsx! {
+    Header { title: "Album", start: rsx! { BackButton { default_to: Route::Library {} } } }
+    Content {
+        Button { to: Route::Queue {}, "Open queue" }
+    }
+}
+```
+
 Without the feature, `g3-ui` does not depend on `g3-route-transitions` and does not emit
 route-transition marker classes.
 

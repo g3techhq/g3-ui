@@ -16,6 +16,8 @@ mod display;
 
 mod forms;
 
+mod navigation;
+
 mod overlays;
 
 mod palette;

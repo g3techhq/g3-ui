@@ -4,6 +4,46 @@ All notable changes to `g3-ui` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Needs g3-route-transitions with `use_route_navigation` (0.8) for the
+`transitions` feature.
+
+### Added
+
+- `NavItem { exact }`: mark a `to` destination current only on that exact
+  route, not on the pages beneath it.
+
+### Changed
+
+- With the `transitions` feature, `to:` destinations animate. A `Button`,
+  `Item`, `NavItem`, `Card` or `FabButton` with `to: Route::X {}` navigates
+  with `animated_navigate`'s transition, in an app that calls
+  `g3_route_transitions::use_browser_history_transitions::<Route>()`. It still
+  renders a real `<a href>`, so a modified click, a middle click or `new_tab`
+  opens the link as before. Replace
+  `onclick: move |_| async move { animated_navigate(Route::X {}).await }` with
+  `to: Route::X {}`.
+- With the `transitions` feature, `BackButton` animates: it goes back as
+  `animated_back_or_navigate(default_to)` does. Wrappers that called it from
+  `onclick` reduce to `BackButton { default_to: Route::X {} }`. The fallback is
+  now pushed or replaced by the route rules; without the feature it still
+  replaces the current entry.
+- `NavItem` with `to` is current on its route and on the pages beneath it
+  (`/library` while on `/library/42`), so a tab stays selected on its stack.
+  It used to be current only on its exact route. Pass `exact: true` for the old
+  behaviour, or `selected` to decide yourself. A `to` of `/` still matches only
+  `/`.
+- With the `transitions` feature, `set_mode` (and `init_auto_mode`) also sets
+  g3-route-transitions' `Platform` to match. Apps that called
+  `g3_route_transitions::set_platform` next to `set_mode` can drop that call.
+
+### Fixed
+
+- A `NavItem` with `to` and no `selected` now shows as current in the
+  browser. Its `aria-current` was set to nothing, which removed the mark the
+  router link gives itself, so only server-rendered markup showed it.
+
 ## [0.8.0] - 2026-12-17
 
 Built on g3-route-transitions 0.7, which uses g3-native-plugins 0.7. Apps

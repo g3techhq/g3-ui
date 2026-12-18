@@ -5,6 +5,7 @@ use crate::components::pressable::{Pressable, Target};
 use crate::state::use_synced_signal;
 use crate::theme::{ComponentMode, classes, merge_classes, use_component_mode, use_strings};
 use dioxus::prelude::*;
+use dioxus::router::RouterContext;
 use dioxus_icons::lucide::{ChevronLeft, ChevronRight};
 
 #[cfg(feature = "transitions")]
@@ -390,8 +391,11 @@ pub fn NavRail(
 /// One destination in a [`NavBar`], [`NavRail`], or [`AdaptiveNav`].
 ///
 /// Give it `to` for a router destination; it is then marked current
-/// automatically when its route is active. Use `href` for a plain link, or
-/// `onclick` with `selected` to manage the current destination yourself.
+/// automatically while the current page is that route or one beneath it
+/// (`to: Route::Library {}` stays current on `/library/42`), or only on the
+/// route itself with `exact`. A `to` of `/` matches only `/`. Use `href` for a
+/// plain link, or `onclick` with `selected` to manage the current destination
+/// yourself.
 #[component]
 pub fn NavItem(
     /// Visible label. In a collapsed rail it appears as a tooltip.
@@ -405,8 +409,12 @@ pub fn NavItem(
     href: Option<String>,
     /// Open the link in a new tab.
     new_tab: Option<bool>,
-    /// Mark this as the current destination. Router links mark themselves.
+    /// Mark this as the current destination. Defaults to whether the current
+    /// page is `to` or beneath it.
     selected: Option<bool>,
+    /// Mark a `to` destination current only on that exact route, not on the
+    /// pages beneath it. Defaults to `false`.
+    exact: Option<bool>,
     /// Short badge text on the icon, such as an unread count. Hidden when
     /// empty.
     badge: Option<String>,
@@ -421,6 +429,18 @@ pub fn NavItem(
     class: Option<String>,
 ) -> Element {
     let target = Target::from_props(href, to, new_tab.unwrap_or(false));
+    let selected = selected.unwrap_or_else(|| {
+        let Target::Route {
+            to: NavigationTarget::Internal(path),
+            ..
+        } = &target
+        else {
+            return false;
+        };
+        try_consume_context::<RouterContext>().is_some_and(|router| {
+            route_is_current(path, &router.full_route_string(), exact.unwrap_or(false))
+        })
+    });
     let group_cls = match group.unwrap_or_default() {
         NavItemGroup::Primary => "",
         NavItemGroup::Secondary => "g3-nav-item-secondary",
@@ -439,7 +459,7 @@ pub fn NavItem(
             target,
             disabled: disabled.unwrap_or(false),
             onclick,
-            aria_current: selected.unwrap_or(false).then_some("page"),
+            current: selected,
             aria_label: name,
             span { class: "g3-nav-item-icon", aria_hidden: "true",
                 {icon}
@@ -453,6 +473,29 @@ pub fn NavItem(
             span { class: "g3-nav-item-tooltip", aria_hidden: "true", "{label}" }
         }
     }
+}
+
+/// Whether the page at `current` is `target`, or (unless `exact`) beneath it.
+/// Query strings, fragments and a trailing `/` are ignored; `/` is only
+/// itself.
+pub(crate) fn route_is_current(target: &str, current: &str, exact: bool) -> bool {
+    fn path(url: &str) -> &str {
+        let path = url.split(['?', '#']).next().unwrap_or_default();
+        match path.trim_end_matches('/') {
+            "" => "/",
+            trimmed => trimmed,
+        }
+    }
+
+    let (target, current) = (path(target), path(current));
+    if target == current {
+        return true;
+    }
+    !exact
+        && target != "/"
+        && current
+            .strip_prefix(target)
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
 #[cfg(feature = "playground")]

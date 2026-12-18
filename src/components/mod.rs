@@ -171,6 +171,8 @@ pub use layout::{Grid, GridColumns, Space, Stack, StackAlign, StackJustify};
 pub use list::{Item, ItemDetail, List, ListHeader, ListLines, ListVariant};
 pub use media::{Img, ImgFit, Tooltip, TooltipPlacement};
 pub use modal::{Modal, ModalRole, ModalSize};
+#[cfg(test)]
+pub(crate) use nav::route_is_current;
 pub use nav::{
     AdaptiveNav, AdaptiveNavCompact, NavBar, NavBarStyle, NavItem, NavItemGroup, NavRail,
     NavRailBehavior,
