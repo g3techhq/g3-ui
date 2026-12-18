@@ -80,6 +80,11 @@ for apps already on `"0.7"`.
 - A `NavItem` with `to` and no `selected` now shows as current in the
   browser. Its `aria-current` was set to nothing, which removed the mark the
   router link gives itself, so only server-rendered markup showed it.
+- `Refresher` no longer moves the page under a reader who scrolled on while a
+  refresh ran. The content sits an indicator's height lower while refreshing,
+  and it used to ease back up when the refresh finished, carrying whatever was
+  on screen with it. With that much scrolled, the shift is now exchanged for
+  scroll position in one frame instead; near the top it closes as before.
 
 ## [0.8.0] - 2026-12-17
 
