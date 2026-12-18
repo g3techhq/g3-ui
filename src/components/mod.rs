@@ -209,7 +209,8 @@ pub use spinner::{Spinner, SpinnerSize};
 pub use swipe::{SwipeAction, SwipeBehavior, SwipeItem, SwipeSide, SwipeState};
 pub use tab_layout::TabLayout;
 pub use table::{
-    SortDirection, SortHeader, Table, TableAlign, TableDensity, TableLines, TableVariant,
+    ColumnAlign, SortDirection, SortHeader, Table, TableAlign, TableDensity, TableLines,
+    TableVariant,
 };
 pub use tabs::{Tab, TabList, TabPanel, Tabs};
 pub use text::{HeadingLevel, Text, TextTone, TextVariant};

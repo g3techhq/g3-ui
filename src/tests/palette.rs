@@ -38,8 +38,8 @@ fn contrast_matches_wcag() {
 fn background_lightness_picks_the_scheme() {
     let light = generate("#2563eb", "#f4f6fb").unwrap().theme;
     let dark = generate("#2563eb", "#141b2d").unwrap().theme;
-    assert_eq!(light.color_scheme, "light");
-    assert_eq!(dark.color_scheme, "dark");
+    assert_eq!(light.color_scheme, crate::ColorScheme::Light);
+    assert_eq!(dark.color_scheme, crate::ColorScheme::Dark);
 }
 
 #[test]

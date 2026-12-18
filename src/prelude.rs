@@ -10,6 +10,7 @@
 pub use crate::components::*;
 pub use crate::palette::ThemeSeeds;
 pub use crate::theme::{
-    ComponentMode, Look, Strings, Theme, ThemeProvider, detect_platform_mode, get_mode,
-    init_auto_mode, merge_classes, set_mode, use_component_mode, use_mode, use_strings, use_theme,
+    ColorScheme, ComponentMode, Look, Strings, Theme, ThemeProvider, detect_platform_mode,
+    get_mode, init_auto_mode, merge_classes, set_mode, use_component_mode, use_mode, use_strings,
+    use_theme,
 };

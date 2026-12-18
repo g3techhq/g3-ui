@@ -8,7 +8,7 @@ const REVEAL_SCRIPT: &str = include_str!("theme_reveal.js");
 /// Applies a theme or mode change inside a view transition: the page as it
 /// was stays on screen while the new look grows over it in a circle from
 /// `origin`, a point in the viewport such as a click (`client_coordinates`),
-/// until it covers the window. Like Aperture's theme sweep.
+/// until it covers the window.
 ///
 /// `apply` makes the change: set the [`crate::AppWrapper`] `theme` or `mode`
 /// it reads, or [`crate::use_theme`] / [`crate::use_mode`]. It runs once,

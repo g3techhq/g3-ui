@@ -539,8 +539,8 @@ fn only_the_sorted_header_says_how_it_is_sorted() {
             Table { aria_label: "Register",
                 thead {
                     tr {
-                        SortHeader { class: "col-date", onsort: |_| {}, "Date" }
-                        SortHeader { end: true, sorted: SortDirection::Descending, onsort: |_| {}, "Amount" }
+                        SortHeader { class: "col-date", on_sort: |_| {}, "Date" }
+                        SortHeader { align: ColumnAlign::End, sorted: SortDirection::Descending, on_sort: |_| {}, "Amount" }
                     }
                 }
             }

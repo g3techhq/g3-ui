@@ -12,7 +12,7 @@
 //!
 //! // A color the user picked, on a warm off-white page.
 //! let generated = ThemeSeeds::new("#facc15", "#f4efe6").generate()?;
-//! assert_eq!(generated.theme.color_scheme, "light");
+//! assert_eq!(generated.theme.color_scheme, g3_ui::ColorScheme::Light);
 //! // Yellow is too light to read as text on that page, so it was darkened.
 //! assert_eq!(generated.adjustments[0].seed, Seed::Accent);
 //! # Ok::<(), g3_ui::palette::InvalidSeed>(())
@@ -248,7 +248,7 @@ impl fmt::Display for Seed {
 ///
 /// let seeds = ThemeSeeds::new("#f472b6", "#1a1020").with_accent_secondary("#fb923c");
 /// let theme = seeds.generate()?.theme;
-/// assert_eq!(theme.color_scheme, "dark");
+/// assert_eq!(theme.color_scheme, g3_ui::ColorScheme::Dark);
 /// assert_eq!(theme.accent_secondary, "#fb923c");
 /// # Ok::<(), g3_ui::palette::InvalidSeed>(())
 /// ```
@@ -504,7 +504,11 @@ fn generate(seeds: &ThemeSeeds) -> Result<GeneratedTheme, InvalidSeed> {
         warning: defaults.warning.clone(),
         on_warning: defaults.on_warning.clone(),
         danger: status(&defaults.danger),
-        color_scheme: if dark { "dark" } else { "light" }.into(),
+        color_scheme: if dark {
+            crate::ColorScheme::Dark
+        } else {
+            crate::ColorScheme::Light
+        },
         ..defaults
     };
     Ok(GeneratedTheme { theme, adjustments })

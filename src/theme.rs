@@ -176,6 +176,31 @@ fn scheme_property(name: &str) -> String {
     format!("--g3-scheme-{}", name.trim_start_matches("--g3-"))
 }
 
+/// Whether a [`Theme`] is light, dark, or follows the system: its CSS
+/// `color-scheme`, which native form controls and scrollbars follow.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum ColorScheme {
+    /// Light (`color-scheme: light`).
+    #[default]
+    Light,
+    /// Dark (`color-scheme: dark`).
+    Dark,
+    /// The system's choice (`color-scheme: light dark`), as
+    /// [`Theme::adaptive`] makes.
+    Auto,
+}
+
+impl ColorScheme {
+    /// The CSS `color-scheme` value.
+    pub fn as_css(self) -> &'static str {
+        match self {
+            Self::Light => "light",
+            Self::Dark => "dark",
+            Self::Auto => "light dark",
+        }
+    }
+}
+
 /// Color tokens for g3-ui components.
 ///
 /// Each field is any CSS color value and becomes a `--g3-color-*` custom
@@ -239,9 +264,9 @@ pub struct Theme {
     pub on_warning: String,
     /// Errors and destructive actions.
     pub danger: String,
-    /// The CSS `color-scheme`: `"light"`, `"dark"`, or `"light dark"`. Native
-    /// form controls and scrollbars follow it.
-    pub color_scheme: String,
+    /// Light, dark, or following the system. Native form controls and
+    /// scrollbars follow it.
+    pub color_scheme: ColorScheme,
     /// Surface shape: page gradient and card styling. Defaults to the
     /// platform look. See [`Look`].
     pub look: Look,
@@ -279,7 +304,7 @@ impl Theme {
             warning: "#f5b400".into(),
             on_warning: "#1f1a00".into(),
             danger: "#d92d20".into(),
-            color_scheme: "light".into(),
+            color_scheme: ColorScheme::Light,
             look: Look::default(),
             look_dark: None,
         }
@@ -307,7 +332,7 @@ impl Theme {
             warning: "#ffd60a".into(),
             on_warning: "#1f1a00".into(),
             danger: "#ff6b61".into(),
-            color_scheme: "dark".into(),
+            color_scheme: ColorScheme::Dark,
             look: Look::default(),
             look_dark: None,
         }
@@ -320,7 +345,7 @@ impl Theme {
     /// use g3_ui::Theme;
     ///
     /// let theme = Theme::adaptive(Theme::default_light(), Theme::default_dark());
-    /// assert_eq!(theme.color_scheme, "light dark");
+    /// assert_eq!(theme.color_scheme, g3_ui::ColorScheme::Auto);
     /// ```
     pub fn adaptive(light: Theme, dark: Theme) -> Self {
         let pair = |l: String, d: String| {
@@ -348,7 +373,7 @@ impl Theme {
             warning: pair(light.warning, dark.warning),
             on_warning: pair(light.on_warning, dark.on_warning),
             danger: pair(light.danger, dark.danger),
-            color_scheme: "light dark".into(),
+            color_scheme: ColorScheme::Auto,
             look_dark: (light.look != dark.look).then(|| dark.look.clone()),
             look: light.look,
         }
@@ -461,7 +486,7 @@ impl Theme {
             style.push_str("; ");
         }
         style.push_str("color-scheme: ");
-        style.push_str(&self.color_scheme);
+        style.push_str(self.color_scheme.as_css());
         style.push(';');
         if let Some(look) = look.filter(|look| !look.is_empty()) {
             style.push(' ');

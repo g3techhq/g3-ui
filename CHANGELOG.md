@@ -24,6 +24,16 @@ Needs g3-route-transitions with `use_route_navigation` (0.8) for the
 
 ### Changed
 
+- **Breaking:** `Theme.color_scheme` is a `ColorScheme` (`Light`, `Dark`, or
+  `Auto` for the system's choice) instead of a CSS string. Replace
+  `color_scheme: "dark".into()` with `color_scheme: ColorScheme::Dark`, and
+  `"light dark"` with `ColorScheme::Auto`; `ColorScheme::as_css` gives the CSS
+  value. `ColorScheme` is in the prelude, so an app with its own `ColorScheme`
+  that glob-imports both names one of them explicitly.
+- **Breaking:** `SortHeader`'s `onsort` is `on_sort`, like other component
+  events, and `end: true` is `align: ColumnAlign::End` (`end` is a content slot
+  everywhere else).
+- `FilterSelect` takes `id` and `mode`, as `FilterChecklist` and `Select` do.
 - With the `transitions` feature, `to:` destinations animate. A `Button`,
   `Item`, `NavItem`, `Card` or `FabButton` with `to: Route::X {}` navigates
   with `animated_navigate`'s transition, in an app that calls

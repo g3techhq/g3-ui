@@ -349,7 +349,7 @@ mod tests {
         let custom = G3Theme::default_light();
         for preset in PlaygroundTheme::presets() {
             let theme = preset.to_theme(&custom);
-            if theme.color_scheme != "dark" {
+            if theme.color_scheme != g3_ui::ColorScheme::Dark {
                 continue;
             }
             let bg = Rgba::parse(&theme.bg).unwrap();

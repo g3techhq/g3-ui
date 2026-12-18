@@ -267,8 +267,7 @@ pub fn AppWrapper(
     let is_root_shell = use_hook(|| try_consume_context::<RootShellClaimed>().is_none());
     use_context_provider(|| RootShellClaimed);
     // Reruns when the theme's page color or scheme changes, and only then.
-    let root_colors =
-        crate::state::use_synced_signal((theme.bg.clone(), theme.color_scheme.clone()));
+    let root_colors = crate::state::use_synced_signal((theme.bg.clone(), theme.color_scheme));
     use_effect(move || {
         if !is_root_shell {
             return;
@@ -276,7 +275,7 @@ pub fn AppWrapper(
         let (root_bg, root_scheme) = root_colors();
         let script = ROOT_THEME_SCRIPT
             .replace("__BG__", &js_string(&root_bg))
-            .replace("__SCHEME__", &js_string(&root_scheme));
+            .replace("__SCHEME__", &js_string(root_scheme.as_css()));
         spawn(async move {
             let _ = document::eval(&script).await;
         });

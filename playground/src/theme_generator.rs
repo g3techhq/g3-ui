@@ -77,7 +77,7 @@ look_fields! {
 }
 
 fn rust_source(theme: &G3Theme) -> String {
-    let mut source = "use g3_ui::{Look, Theme};\n\nlet theme = Theme {\n".to_string();
+    let mut source = "use g3_ui::{ColorScheme, Look, Theme};\n\nlet theme = Theme {\n".to_string();
     for field in COLORS {
         source.push_str(&format!(
             "    {}: {:?}.into(),\n",
@@ -86,7 +86,7 @@ fn rust_source(theme: &G3Theme) -> String {
         ));
     }
     source.push_str(&format!(
-        "    color_scheme: {:?}.into(),\n    look: Look {{\n",
+        "    color_scheme: ColorScheme::{:?},\n    look: Look {{\n",
         theme.color_scheme
     ));
     for field in LOOKS {
@@ -169,6 +169,20 @@ fn use_followed_text(read: impl Fn() -> String + 'static) -> Signal<String> {
         }
     });
     text
+}
+
+/// [`use_followed_text`] for the theme's color scheme.
+fn use_followed_scheme(
+    read: impl Fn() -> g3_ui::ColorScheme + 'static,
+) -> Signal<g3_ui::ColorScheme> {
+    let mut scheme = use_signal(&read);
+    use_effect(move || {
+        let value = read();
+        if *scheme.peek() != value {
+            scheme.set(value);
+        }
+    });
+    scheme
 }
 
 #[component]
@@ -350,7 +364,7 @@ pub fn ThemeGenerator() -> Element {
         copy_status.set(String::new());
     });
 
-    let color_scheme = use_followed_text(move || (settings.custom_theme)().color_scheme);
+    let color_scheme = use_followed_scheme(move || (settings.custom_theme)().color_scheme);
     let source = rust_source(&custom);
     let copy_source = source.clone();
 
@@ -380,11 +394,11 @@ pub fn ThemeGenerator() -> Element {
                     }
                     g3_ui::Select { label: "Color scheme", value: color_scheme,
                         options: vec![
-                            SelectOption::new("light".to_string(), "Light"),
-                            SelectOption::new("dark".to_string(), "Dark"),
-                            SelectOption::new("light dark".to_string(), "Follow system"),
+                            SelectOption::new(g3_ui::ColorScheme::Light, "Light"),
+                            SelectOption::new(g3_ui::ColorScheme::Dark, "Dark"),
+                            SelectOption::new(g3_ui::ColorScheme::Auto, "Follow system"),
                         ],
-                        onchange: move |scheme: String| settings.custom_theme.write().color_scheme = scheme,
+                        onchange: move |scheme: g3_ui::ColorScheme| settings.custom_theme.write().color_scheme = scheme,
                     }
                     g3_ui::AccordionGroup::<&'static str> {
                         g3_ui::AccordionItem { value: "surface", label: "Surface styles (optional)",
@@ -522,7 +536,7 @@ mod tests {
             exported
                 .contains("Some(\"url(\\\"example\\\")\\n, linear-gradient(red, blue)\".into())")
         );
-        assert!(exported.contains("color_scheme: \"dark\".into()"));
+        assert!(exported.contains("color_scheme: ColorScheme::Dark,"));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! A filter over a list or table, drawn as a chip.
 use super::select::{Select, SelectOption, SelectWidth};
-use crate::theme::{merge_classes, use_strings};
+use crate::theme::{ComponentMode, merge_classes, use_strings};
 use dioxus::prelude::*;
 use dioxus_icons::lucide::X;
 
@@ -46,6 +46,10 @@ pub fn FilterSelect<T: Clone + PartialEq + 'static>(
     onchange: Option<EventHandler<T>>,
     /// Disable the filter.
     disabled: Option<bool>,
+    /// Element id of the pill's trigger. Generated when omitted.
+    id: Option<String>,
+    /// Platform look. Defaults to the ambient mode.
+    mode: Option<ComponentMode>,
     /// Extra classes for the pill's wrapper.
     class: Option<String>,
 ) -> Element {
@@ -88,6 +92,8 @@ pub fn FilterSelect<T: Clone + PartialEq + 'static>(
                 aria_label: name,
                 width: SelectWidth::Fit,
                 disabled,
+                id,
+                mode,
                 onchange: move |picked: T| {
                     if let Some(onchange) = onchange {
                         onchange.call(picked);

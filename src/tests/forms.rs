@@ -130,6 +130,26 @@ fn a_filter_names_itself_until_it_narrows() {
 }
 
 #[test]
+fn a_filter_passes_its_id_and_mode_to_the_select() {
+    fn app() -> Element {
+        let status = use_signal(|| 0_u8);
+        rsx! {
+            FilterSelect {
+                label: "Status",
+                value: status,
+                id: "status-filter",
+                mode: ComponentMode::Ios,
+                options: vec![SelectOption::new(0, "All"), SelectOption::new(1, "Not cleared")],
+            }
+        }
+    }
+    let html = render(app);
+    let select = element_with_class(&html, "g3-select");
+    assert!(select.contains("g3-input-ios"), "{select}");
+    assert!(html.contains("id=\"status-filter\""));
+}
+
+#[test]
 fn a_checklist_filter_names_its_choices_in_list_order() {
     fn options() -> Vec<SelectOption<u8>> {
         vec![

@@ -36,6 +36,17 @@ pub enum TableAlign {
     Start,
 }
 
+/// Where a [`SortHeader`] sits in its cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum ColumnAlign {
+    /// Where the table's other header cells sit.
+    #[default]
+    Start,
+    /// At the end of the cell, over a column of amounts. The arrow then goes
+    /// before the label, so the label lines up with the figures.
+    End,
+}
+
 /// How tightly a [`Table`] packs its rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub enum TableDensity {
@@ -234,7 +245,7 @@ impl SortDirection {
 /// Use it in place of a `th` in the header row. The label is a button; an
 /// arrow shows the direction while the table is sorted by this column, and
 /// a faint two-way arrow shows on hover while it is not. The table does not
-/// sort its rows itself: `onsort` tells the page, which reorders its data
+/// sort its rows itself: `on_sort` tells the page, which reorders its data
 /// (often with a new query) and passes the new `sorted` back.
 ///
 /// ```
@@ -248,12 +259,12 @@ impl SortDirection {
 ///             tr {
 ///                 SortHeader {
 ///                     sorted: (!by_amount()).then_some(SortDirection::Ascending),
-///                     onsort: move |_| by_amount.set(false),
+///                     on_sort: move |_| by_amount.set(false),
 ///                     "Date"
 ///                 }
-///                 SortHeader { end: true,
+///                 SortHeader { align: ColumnAlign::End,
 ///                     sorted: by_amount().then_some(SortDirection::Descending),
-///                     onsort: move |_| by_amount.set(true),
+///                     on_sort: move |_| by_amount.set(true),
 ///                     "Amount"
 ///                 }
 ///             }
@@ -268,10 +279,10 @@ pub fn SortHeader(
     /// it is sorted by another.
     sorted: Option<SortDirection>,
     /// Called when the header is pressed.
-    onsort: EventHandler<()>,
-    /// Sit at the end of the cell, over a column of amounts. The arrow then
-    /// goes before the label, so the label lines up with the figures.
-    end: Option<bool>,
+    on_sort: EventHandler<()>,
+    /// Where the label sits in the cell. Defaults to
+    /// [`ColumnAlign::Start`]; use [`ColumnAlign::End`] over amounts.
+    align: Option<ColumnAlign>,
     /// Hover text, such as the full name of a short label.
     title: Option<String>,
     /// Extra classes for the cell.
@@ -283,14 +294,14 @@ pub fn SortHeader(
         th {
             scope: "col",
             class: merge_classes("g3-table-sortable", class.as_deref()),
-            "data-align": end.unwrap_or(false).then_some("end"),
+            "data-align": (align == Some(ColumnAlign::End)).then_some("end"),
             "data-sorted": sorted.is_some().then_some("true"),
             "aria-sort": sorted.map(SortDirection::as_str),
             title,
             button {
                 r#type: "button",
                 class: "g3-table-sort",
-                onclick: move |_| onsort.call(()),
+                onclick: move |_| on_sort.call(()),
                 span { class: "g3-table-sort-label", {children} }
                 span { class: "g3-table-sort-icon", aria_hidden: "true",
                     match sorted {
@@ -443,13 +454,13 @@ fn TablePlaygroundDemo() -> Element {
                             tr {
                                 SortHeader {
                                     sorted: (!by_amount()).then_some(SortDirection::Ascending),
-                                    onsort: move |_| by_amount.set(false),
+                                    on_sort: move |_| by_amount.set(false),
                                     "Date"
                                 }
                                 th { scope: "col", "Payee" }
-                                SortHeader { end: true,
+                                SortHeader { align: ColumnAlign::End,
                                     sorted: by_amount().then_some(SortDirection::Descending),
-                                    onsort: move |_| by_amount.set(true),
+                                    on_sort: move |_| by_amount.set(true),
                                     "Amount"
                                 }
                                 th { scope: "col", "data-align": "end", "Balance" }
