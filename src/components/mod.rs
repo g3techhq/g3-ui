@@ -155,7 +155,7 @@ pub use content::{Content, ContentWidth};
 pub use date_picker::{DatePicker, PickerStyle};
 pub use datetime::{CalendarDate, HourCycle, ParseDateTimeError, TimeOfDay};
 pub use divider::{Divider, DividerOrientation};
-pub use empty_state::EmptyState;
+pub use empty_state::{EmptyState, LoadFailed};
 pub use fab::{Fab, FabButton, FabHorizontal, FabList, FabListSide, FabMenu, FabSize, FabVertical};
 pub use filter_checklist::FilterChecklist;
 pub use filter_select::FilterSelect;

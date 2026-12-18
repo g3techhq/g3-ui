@@ -382,6 +382,35 @@ fn an_empty_state_announces_only_a_failure() {
 }
 
 #[test]
+fn load_failed_is_an_announced_danger_state_with_localized_text() {
+    fn plain() -> Element {
+        rsx! {
+            LoadFailed {}
+        }
+    }
+    let html = render(plain);
+    assert!(html.contains(r#"role="alert""#));
+    assert!(html.contains(r#"data-color="danger""#));
+    assert!(html.contains("g3-empty-state-icon"));
+    assert!(html.contains("Couldn&#39;t load this") || html.contains("Couldn't load this"));
+    assert!(html.contains("Check your connection and try again."));
+    assert!(!html.contains("Try again<"), "no retry without on_retry");
+
+    fn retry() -> Element {
+        rsx! {
+            ThemeProvider {
+                strings: Strings { retry: "Reintentar".into(), ..Strings::default() },
+                LoadFailed { message: "Offline.", on_retry: |_| {} }
+            }
+        }
+    }
+    let html = render(retry);
+    assert!(html.contains("Offline."));
+    assert!(!html.contains("Check your connection"));
+    assert!(html.contains("Reintentar"));
+}
+
+#[test]
 fn a_shelf_is_a_named_focusable_group() {
     fn titled() -> Element {
         rsx! {

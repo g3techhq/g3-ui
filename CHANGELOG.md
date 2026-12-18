@@ -13,6 +13,14 @@ Needs g3-route-transitions with `use_route_navigation` (0.8) for the
 
 - `NavItem { exact }`: mark a `to` destination current only on that exact
   route, not on the pages beneath it.
+- `Alerts::confirm_destructive(title, message, confirm_label)`: `confirm`
+  with the confirm button drawn as destructive, for deletes and sign-outs that
+  lose data. Replaces the apps' own `confirm_destructive` helpers.
+- `LoadFailed`: the panel for data that could not load, an `EmptyState` in
+  `Color::Danger` with an alert icon, and a retry button when `on_retry` is
+  set. Its text comes from the new `Strings` fields `load_failed_title`,
+  `load_failed_message` and `retry` (also looked up by
+  `Strings::from_lookup`). Replaces the apps' `LoadFailed` components.
 
 ### Changed
 

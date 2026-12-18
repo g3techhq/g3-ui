@@ -168,7 +168,7 @@ pub fn OverlayHooks() -> Element {
                 dt { code { "use_toast()" } }
                 dd { "Queue a short message, such as Saved." }
                 dt { code { "use_alert()" } }
-                dd { "Ask for confirmation and await a true/false answer." }
+                dd { "Ask for confirmation and await a true/false answer; confirm_destructive draws the confirm button in danger red." }
                 dt { code { "use_action_sheet()" } }
                 dd { "Offer actions and await the selected index, or None on cancel." }
                 dt { code { "use_overlay_controller()" } }

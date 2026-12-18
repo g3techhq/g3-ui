@@ -136,9 +136,15 @@ mod shell {
         assert_eq!(strings, Strings::default());
         let unique: BTreeSet<_> = ids.iter().collect();
         assert_eq!(unique.len(), ids.len(), "an id was asked for twice");
-        // 43 texts, 12 + 12 month names, 7 + 7 weekday names, first_weekday.
-        assert_eq!(ids.len(), 84);
-        for id in ["cancel", "sheet_handle", "months_1", "months_short_12"] {
+        // 46 texts, 12 + 12 month names, 7 + 7 weekday names, first_weekday.
+        assert_eq!(ids.len(), 87);
+        for id in [
+            "cancel",
+            "sheet_handle",
+            "retry",
+            "months_1",
+            "months_short_12",
+        ] {
             assert!(unique.contains(&id.to_string()), "{id} was not asked for");
         }
         for id in ["weekdays_7", "weekdays_narrow_1", "first_weekday"] {

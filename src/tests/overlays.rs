@@ -202,6 +202,34 @@ fn toasts_keep_an_empty_live_region_while_closed() {
     assert!(html.contains("aria-label=\"Dismiss\""));
 }
 
+#[tokio::test(start_paused = true)]
+async fn confirm_destructive_draws_cancel_then_a_danger_button() {
+    fn app() -> Element {
+        rsx! {
+            AppWrapper { Page {} }
+        }
+    }
+    #[component]
+    fn Page() -> Element {
+        let alerts = use_alert();
+        use_hook(|| {
+            // The alert is queued when asked; the answer is not needed here.
+            drop(alerts.confirm_destructive("Delete round?", "This cannot be undone.", "Delete"));
+        });
+        rsx! { "Page" }
+    }
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    dom.render_immediate(&mut dioxus::core::NoOpMutations);
+    let html = dioxus_ssr::render(&dom);
+    assert!(html.contains("Delete round?"));
+    assert!(html.contains("This cannot be undone."));
+    assert!(html.find(">Cancel<").unwrap() < html.find(">Delete<").unwrap());
+    let delete = &html[..html.find(">Delete<").unwrap()];
+    let delete_tag = &delete[delete.rfind("<button").expect("a button")..];
+    assert!(delete_tag.contains("g3-btn-danger"), "{delete_tag}");
+}
+
 // `render_immediate` runs effects and polls tasks on the fork, so the toast
 // timer starts its Tokio sleep here; time is paused so it never fires.
 #[tokio::test(start_paused = true)]

@@ -536,6 +536,12 @@ pub struct Strings {
     pub loading: String,
     /// Shown by `Content` when a child fails to render.
     pub load_error: String,
+    /// Title of [`LoadFailed`](crate::LoadFailed).
+    pub load_failed_title: String,
+    /// Explanation under [`LoadFailed`](crate::LoadFailed)'s title.
+    pub load_failed_message: String,
+    /// [`LoadFailed`](crate::LoadFailed)'s retry button.
+    pub retry: String,
     /// Pull-to-refresh prompt before the threshold.
     pub pull_to_refresh: String,
     /// Pull-to-refresh prompt past the threshold.
@@ -633,6 +639,9 @@ impl Default for Strings {
             expand_navigation: "Expand navigation".into(),
             loading: "Loading".into(),
             load_error: "Something went wrong. Please try again.".into(),
+            load_failed_title: "Couldn't load this".into(),
+            load_failed_message: "Check your connection and try again.".into(),
+            retry: "Try again".into(),
             pull_to_refresh: "Pull to refresh".into(),
             release_to_refresh: "Release to refresh".into(),
             refreshing: "Refreshing".into(),
@@ -770,6 +779,9 @@ impl Strings {
             expand_navigation,
             loading,
             load_error,
+            load_failed_title,
+            load_failed_message,
+            retry,
             pull_to_refresh,
             release_to_refresh,
             refreshing,
@@ -831,6 +843,9 @@ impl Strings {
             expand_navigation,
             loading,
             load_error,
+            load_failed_title,
+            load_failed_message,
+            retry,
             pull_to_refresh,
             release_to_refresh,
             refreshing,

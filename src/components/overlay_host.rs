@@ -358,14 +358,55 @@ impl Alerts {
         title: T,
         message: M,
     ) -> impl Future<Output = bool> + use<T, M> {
-        let strings = self.strings();
-        let buttons = vec![
-            AlertButton::cancel(strings.cancel),
-            AlertButton::new(strings.confirm),
-        ];
+        let confirm = AlertButton::new(self.strings().confirm);
+        self.ask(title.into(), message.into(), confirm)
+    }
+
+    /// Ask before something that cannot be undone, such as a delete. The
+    /// confirm button reads `confirm_label` and is drawn as destructive.
+    /// Resolves to `true` when the user confirms.
+    ///
+    /// ```
+    /// # use dioxus::prelude::*;
+    /// # use g3_ui::prelude::*;
+    /// # fn demo() -> Element {
+    /// # fn delete_round() {}
+    /// let alerts = use_alert();
+    /// rsx! {
+    ///     Button {
+    ///         color: Color::Danger,
+    ///         onclick: move |_| async move {
+    ///             if alerts.confirm_destructive("Delete round?", "This cannot be undone.", "Delete").await {
+    ///                 delete_round();
+    ///             }
+    ///         },
+    ///         "Delete round"
+    ///     }
+    /// }
+    /// # }
+    /// ```
+    pub fn confirm_destructive<T: Into<String>, M: Into<String>, L: Into<String>>(
+        &self,
+        title: T,
+        message: M,
+        confirm_label: L,
+    ) -> impl Future<Output = bool> + use<T, M, L> {
+        let confirm = AlertButton::destructive(confirm_label);
+        self.ask(title.into(), message.into(), confirm)
+    }
+
+    /// The body of [`Alerts::confirm`] and [`Alerts::confirm_destructive`]:
+    /// Cancel, then `confirm`.
+    fn ask(
+        &self,
+        title: String,
+        message: String,
+        confirm: AlertButton,
+    ) -> impl Future<Output = bool> + use<> {
+        let buttons = vec![AlertButton::cancel(self.strings().cancel), confirm];
         let answer = self.show(AlertOptions {
-            title: title.into(),
-            message: Some(message.into()),
+            title,
+            message: Some(message),
             buttons: buttons.clone(),
             input: None,
         });

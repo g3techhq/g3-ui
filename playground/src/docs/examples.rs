@@ -144,6 +144,10 @@ pub fn OverlayHookActions() -> Element {
                 let confirmed = alerts.confirm("Save changes?", "Your changes are ready.").await;
                 result.set(if confirmed { "Confirmed" } else { "Cancelled" }.into());
             }, "Ask for confirmation" }
+            Button { color: Color::Danger, fill: ButtonFill::Outline, onclick: move |_| async move {
+                let confirmed = alerts.confirm_destructive("Delete draft?", "This cannot be undone.", "Delete").await;
+                result.set(if confirmed { "Deleted" } else { "Kept" }.into());
+            }, "Ask before deleting" }
             Button { onclick: move |_| async move {
                 let choice = sheets.show(ActionSheetOptions {
                     title: Some("Choose an action".into()), message: None,

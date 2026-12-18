@@ -1,9 +1,11 @@
 //! A panel for a screen with nothing to show: no results, nothing saved yet,
 //! or a load that failed.
+use super::button::{Button, ButtonFill};
 use super::color::Color;
 use super::text::HeadingLevel;
-use crate::theme::merge_classes;
+use crate::theme::{merge_classes, use_strings};
 use dioxus::prelude::*;
+use dioxus_icons::lucide::CircleAlert;
 
 /// What fills a screen, or a part of one, when there is nothing to show:
 /// an icon, a headline, a line of explanation, and usually a way forward.
@@ -76,10 +78,73 @@ pub fn EmptyState(
     }
 }
 
+/// What a screen shows in place of data it could not load: an
+/// [`EmptyState`] in [`Color::Danger`] with an alert icon, announced to screen
+/// readers, and a retry button when `on_retry` is set.
+///
+/// The text comes from [`Strings`](crate::Strings) (`load_failed_title`,
+/// `load_failed_message`, `retry`), so it is translated with the rest of the
+/// app. Show the server's own error text in logs, not here.
+///
+/// ```
+/// # use dioxus::prelude::*;
+/// # use g3_ui::prelude::*;
+/// # fn demo(rounds: Option<Result<Vec<String>, String>>, mut reload: impl FnMut() + 'static) -> Element {
+/// rsx! {
+///     match rounds {
+///         None => rsx! { Spinner { center: true } },
+///         Some(Err(_)) => rsx! { LoadFailed { on_retry: move |_| reload() } },
+///         Some(Ok(rounds)) => rsx! {
+///             for round in rounds {
+///                 Item { label: round }
+///             }
+///         },
+///     }
+/// }
+/// # }
+/// ```
+#[component]
+pub fn LoadFailed(
+    /// Show a retry button that calls this.
+    on_retry: Option<EventHandler<MouseEvent>>,
+    /// The headline. Defaults to
+    /// [`Strings::load_failed_title`](crate::Strings::load_failed_title).
+    title: Option<String>,
+    /// Heading level of the title. Defaults to
+    /// [`HeadingLevel::H2`](crate::HeadingLevel::H2).
+    heading_level: Option<HeadingLevel>,
+    /// The explanation under the title. Defaults to
+    /// [`Strings::load_failed_message`](crate::Strings::load_failed_message).
+    message: Option<String>,
+    /// Extra classes for the panel.
+    class: Option<String>,
+) -> Element {
+    let strings = use_strings()();
+    let title = title.unwrap_or(strings.load_failed_title);
+    let message = message.unwrap_or(strings.load_failed_message);
+    let retry = strings.retry;
+
+    rsx! {
+        EmptyState {
+            title,
+            color: Color::Danger,
+            heading_level,
+            class,
+            icon: rsx! {
+                CircleAlert { size: 40 }
+            },
+            action: on_retry.map(|on_retry| rsx! {
+                Button { fill: ButtonFill::Outline, onclick: on_retry, "{retry}" }
+            }),
+            "{message}"
+        }
+    }
+}
+
 #[cfg(feature = "playground")]
 #[component]
 fn EmptyStatePlaygroundDemo() -> Element {
-    use dioxus_icons::lucide::{CircleAlert, Flag, SearchX};
+    use dioxus_icons::lucide::{Flag, SearchX};
     let kind = use_signal(|| 0_usize);
 
     rsx! {
@@ -100,15 +165,7 @@ fn EmptyStatePlaygroundDemo() -> Element {
                     }
                 },
                 2 => rsx! {
-                    EmptyState {
-                        title: "Couldn't load your rounds",
-                        color: Color::Danger,
-                        icon: rsx! { CircleAlert { size: 40 } },
-                        action: rsx! {
-                            crate::Button { fill: crate::ButtonFill::Outline, "Try again" }
-                        },
-                        "Check your connection and try again."
-                    }
+                    LoadFailed { on_retry: |_| {} }
                 },
                 _ => rsx! {
                     EmptyState {
