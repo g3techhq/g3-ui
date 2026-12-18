@@ -1294,8 +1294,8 @@ dependencies = [
 
 [[package]]
 name = "g3-charts"
-version = "0.2.0"
-source = "git+https://github.com/g3techhq/g3-charts?branch=main#aa87a4c6ec0446b54ff4a9167be95a00399d0cff"
+version = "0.3.0"
+source = "git+https://github.com/g3techhq/g3-charts?branch=main#dbec68048f059f9f2f8c072970c16eeaaa1221bd"
 dependencies = [
  "dioxus",
  "g3-ui",
@@ -1304,8 +1304,8 @@ dependencies = [
 
 [[package]]
 name = "g3-route-transitions"
-version = "0.7.0"
-source = "git+https://github.com/g3techhq/g3-route-transitions?branch=main#4342a0489b47063b3dd27fc4d68be7870e787048"
+version = "0.7.1"
+source = "git+https://github.com/g3techhq/g3-route-transitions?branch=main#614d961bf479021b5836e927d7efd3b9de9d90bf"
 dependencies = [
  "dioxus",
  "g3-route-transitions-macros",
@@ -1316,7 +1316,7 @@ dependencies = [
 [[package]]
 name = "g3-route-transitions-macros"
 version = "0.5.1"
-source = "git+https://github.com/g3techhq/g3-route-transitions?branch=main#4342a0489b47063b3dd27fc4d68be7870e787048"
+source = "git+https://github.com/g3techhq/g3-route-transitions?branch=main#614d961bf479021b5836e927d7efd3b9de9d90bf"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1325,7 +1325,7 @@ dependencies = [
 
 [[package]]
 name = "g3-ui"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "cfg-if",
  "chrono",
