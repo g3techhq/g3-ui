@@ -751,3 +751,48 @@ fn an_expanded_rail_outranks_every_collapsed_width() {
         ".g3-tab-layout:has(> .g3-nav-adaptive.g3-nav-expanded) {\n            --g3-nav-rail-width: calc(15rem + var(--g3-safe-area-left, env(safe-area-inset-left)));"
     ));
 }
+
+#[test]
+fn buttons_and_fields_of_one_size_share_a_height_token() {
+    for (selector, token) in [
+        (".g3-btn-ios.g3-btn-sm", "--g3-control-height-sm"),
+        (".g3-btn-md.g3-btn-sm", "--g3-control-height-sm"),
+        (".g3-input[data-size=\"sm\"]", "--g3-control-height-sm"),
+        (".g3-btn-ios.g3-btn-md-size", "--g3-control-height-ios"),
+        (".g3-btn-md.g3-btn-md-size", "--g3-control-height-md"),
+        (".g3-input-md:not(textarea)", "--g3-control-height-md"),
+        (".g3-btn-ios.g3-btn-lg", "--g3-control-height-lg-ios"),
+        (
+            ".g3-input-ios[data-size=\"lg\"]",
+            "--g3-control-height-lg-ios",
+        ),
+        (".g3-btn-md.g3-btn-lg", "--g3-control-height-lg-md"),
+        (
+            ".g3-input-md[data-size=\"lg\"]",
+            "--g3-control-height-lg-md",
+        ),
+    ] {
+        assert!(
+            rule_body(selector).contains(&format!("min-height: var({token});")),
+            "{selector} uses {token}"
+        );
+    }
+    assert!(rule_body(".g3-input").contains("min-height: var(--g3-control-height-ios);"));
+    let root = rule_body(":root");
+    for token in [
+        "--g3-control-height-sm: 32px;",
+        "--g3-control-height-ios: 44px;",
+        "--g3-control-height-md: 40px;",
+        "--g3-header-control-height: 32px;",
+    ] {
+        assert!(root.contains(token), "{token}");
+    }
+}
+
+#[test]
+fn every_control_in_a_header_is_the_header_height() {
+    let rule = ".g3-header :is(.g3-header-slot, .g3-header-toolbar-row) .g3-btn,\n.g3-header :is(.g3-header-slot, .g3-header-toolbar-row) .g3-input:not(textarea)";
+    let body = rule_body(rule);
+    assert!(body.contains("height: var(--g3-header-control-height);"));
+    assert!(body.contains("min-height: var(--g3-header-control-height);"));
+}

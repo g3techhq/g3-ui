@@ -324,7 +324,7 @@ fn SeedGenerator() -> Element {
             }
 
             div { class: "theme-generator-actions",
-                Button { size: ButtonSize::Sm,
+                Button { size: ControlSize::Sm,
                     onclick: move |_| {
                         let mut seeds = g3_ui::ThemeSeeds::new(accent(), background());
                         if use_secondary() {
@@ -372,7 +372,7 @@ pub fn ThemeGenerator() -> Element {
         article { class: "theme-generator", "data-view": view().as_str(),
             p { "Start from a preset or generate a theme from two or three colors, then edit any of the 17 colors and the optional surface styles. Changes appear in the live preview immediately. Use your theme throughout the playground to try every component." }
             div { class: "theme-generator-actions",
-                Button { size: ButtonSize::Sm, onclick: move |_| settings.theme.set(PlaygroundTheme::Custom), "Use throughout playground" }
+                Button { size: ControlSize::Sm, onclick: move |_| settings.theme.set(PlaygroundTheme::Custom), "Use throughout playground" }
             }
 
             div { class: "theme-generator-view-tabs",

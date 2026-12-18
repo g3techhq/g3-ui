@@ -100,7 +100,7 @@ fn DemoAppPlaygroundDemo() -> Element {
                         start: rsx! {
                             Button {
                                 fill: ButtonFill::Clear,
-                                size: ButtonSize::Sm,
+                                size: ControlSize::Sm,
                                 aria_label: "Open menu",
                                 onclick: move |_| drawer_open.set(true),
                                 MenuIcon { size: 22 }
@@ -110,7 +110,7 @@ fn DemoAppPlaygroundDemo() -> Element {
                         end: (screen() == Screen::Book).then(|| rsx! {
                             Button {
                                 fill: ButtonFill::Clear,
-                                size: ButtonSize::Sm,
+                                size: ControlSize::Sm,
                                 aria_label: "Filters",
                                 onclick: move |_| filters_open.set(true),
                                 SlidersHorizontal { size: 20 }

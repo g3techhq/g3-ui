@@ -47,6 +47,9 @@ pub fn Searchbar(
     /// A control inside the field after the clear button, such as a filter
     /// button. It is separated from the text controls by a vertical rule.
     end: Option<Element>,
+    /// Height, shared with buttons and other fields. Defaults to
+    /// [`ControlSize::Md`](crate::ControlSize::Md).
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the search form.
@@ -81,6 +84,7 @@ pub fn Searchbar(
                 debounce_ms: debounce_ms.unwrap_or(300),
                 onchange,
                 mode,
+                size,
                 start: rsx! {
                     Search { size: 18 }
                 },
@@ -116,7 +120,7 @@ fn SearchbarPlaygroundDemo() -> Element {
                     end: show_end().then(|| rsx! {
                         crate::Button {
                             fill: crate::ButtonFill::Clear,
-                            size: crate::ButtonSize::Sm,
+                            size: crate::ControlSize::Sm,
                             aria_label: "Filters",
                             onclick: move |_| filters_open.set(true),
                             SlidersHorizontal { size: 18 }

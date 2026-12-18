@@ -89,7 +89,7 @@ fn NavigationDrawerPlaygroundDemo() -> Element {
     let toggle = rsx! {
         crate::Button {
             fill: crate::ButtonFill::Clear,
-            size: crate::ButtonSize::Sm,
+            size: crate::ControlSize::Sm,
             aria_label: "Toggle navigation",
             onclick: move |_| open.toggle(),
             Menu { size: 22 }

@@ -4,7 +4,7 @@ use dioxus_code::{Code, CodeTheme, Language, SourceCode, Theme};
 use dioxus_icons::lucide::{Menu as MenuIcon, Package, Search};
 use g3_route_transitions::{RouteTransitions, animated_navigate, use_browser_history_transitions};
 use g3_ui::{
-    AppWrapper, Button, ButtonFill, ButtonSize, ComponentMode, ComponentPlaygroundDemo, Header,
+    AppWrapper, Button, ButtonFill, ComponentMode, ComponentPlaygroundDemo, ControlSize, Header,
     Item, List, ListLines, Look, NavigationDrawer, SegmentButton, SegmentGroup, Select,
     SelectOption, SideSheet, Theme as G3Theme, ThemeProvider, component_playground_demos,
 };
@@ -538,7 +538,7 @@ fn PlaygroundHeader(
                         Button {
                             id: "playground-search-trigger",
                             fill: ButtonFill::Outline,
-                            size: ButtonSize::Sm,
+                            size: ControlSize::Sm,
                             aria_label: "Search documentation",
                             start: rsx! { Search { size: 16 } },
                             end: rsx! {

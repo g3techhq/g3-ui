@@ -318,6 +318,9 @@ pub fn Input(
     onchange: Option<EventHandler<String>>,
     /// Element id. Generated when not given.
     id: Option<String>,
+    /// Height, shared with buttons and other fields. Defaults to
+    /// [`ControlSize::Md`](crate::ControlSize::Md).
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the field wrapper.
@@ -389,6 +392,7 @@ pub fn Input(
             input {
                 id,
                 class: classes(["g3-input", mode.pick("g3-input-ios", "g3-input-md")]),
+                "data-size": size.and_then(crate::ControlSize::data_value),
                 r#type: input_type.unwrap_or_default().as_str(),
                 value: value(),
                 placeholder,

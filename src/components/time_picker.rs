@@ -5,7 +5,7 @@ use super::datetime::{HourCycle, TimeOfDay};
 use super::field::{FieldShell, described_by, is_invalid};
 use super::popover::{PopoverFrame, PopoverPlacement};
 use super::wheel::WheelColumn;
-use super::{BottomSheet, Button, ButtonFill, ButtonSize, Input, InputType, Modal};
+use super::{BottomSheet, Button, ButtonFill, ControlSize, Input, InputType, Modal};
 use crate::state::{use_controlled, use_element_id, use_synced_signal};
 use crate::theme::{ComponentMode, Strings, merge_classes, use_component_mode, use_strings};
 use dioxus::prelude::*;
@@ -303,6 +303,9 @@ pub fn TimePicker(
     onchange: Option<EventHandler<TimeOfDay>>,
     /// Element id of the field. Generated when not given.
     id: Option<String>,
+    /// Height, shared with buttons and other fields. Defaults to
+    /// [`ControlSize::Md`](crate::ControlSize::Md).
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the field wrapper.
@@ -371,6 +374,7 @@ pub fn TimePicker(
         invalid,
         disabled,
         mode,
+        size,
         clock_icon(),
     );
 
@@ -393,7 +397,7 @@ pub fn TimePicker(
                         actions: rsx! {
                             Button {
                                 fill: ButtonFill::Clear,
-                                size: ButtonSize::Sm,
+                                size: ControlSize::Sm,
                                 mode,
                                 class: "g3-time-mode-toggle",
                                 aria_label: if typing() { strings.pick_time_on_dial.clone() } else { strings.type_time.clone() },

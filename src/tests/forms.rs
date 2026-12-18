@@ -736,3 +736,28 @@ fn a_select_search_has_translatable_text() {
         "Use \u{201c}Acme\u{201d}"
     );
 }
+
+#[test]
+fn field_like_controls_carry_their_size() {
+    fn app() -> Element {
+        let text = use_signal(String::new);
+        let pick = use_signal(|| 0_u8);
+        let filter = use_signal(|| 0_u8);
+        rsx! {
+            Input { id: "small", value: text, size: ControlSize::Sm }
+            Input { id: "standard", value: text }
+            Select { id: "large", value: pick, size: ControlSize::Lg,
+                options: vec![SelectOption::new(0, "Zero")],
+            }
+            FilterSelect { label: "Status", value: filter, id: "filter",
+                options: vec![SelectOption::new(0, "All")],
+            }
+        }
+    }
+    let html = render(app);
+    assert!(element_with_id(&html, "small").contains("data-size=\"sm\""));
+    assert!(!element_with_id(&html, "standard").contains("data-size"));
+    assert!(element_with_id(&html, "large").contains("data-size=\"lg\""));
+    // A filter pill is chip height unless asked otherwise.
+    assert!(element_with_id(&html, "filter").contains("data-size=\"sm\""));
+}

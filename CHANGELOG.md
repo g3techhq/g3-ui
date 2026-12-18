@@ -25,6 +25,20 @@ for apps already on `"0.7"`.
 
 ### Changed
 
+- **Breaking:** one height scale for every control. `ButtonSize` is
+  `ControlSize` (`Sm`, `Md`, `Lg`), and `Input`, `Select`, `DatePicker`,
+  `TimePicker`, `Searchbar`, `FilterSelect` and `FilterChecklist` take a
+  `size` too, so a button beside a field of the same size lines up. The
+  heights are custom properties: `--g3-control-height-sm` (32px),
+  `--g3-control-height-ios` (44px) and `--g3-control-height-md` (40px) for
+  standard, and `--g3-control-height-lg-ios`/`-lg-md` (52px/48px). On
+  Material a standard button grows from 36px to 40px and a standard field
+  shrinks from 44px to 40px; iOS is unchanged. Rename `ButtonSize` to
+  `ControlSize`. Filter pills default to `ControlSize::Sm`, as before.
+- Every button and single-line field in a `Header` slot or `Toolbar` row is
+  the header's height, `--g3-header-control-height` (32px), in both modes:
+  Material header buttons were 36px, and selects and fields in a header kept
+  their 44px field height.
 - **Breaking:** `Theme.color_scheme` is a `ColorScheme` (`Light`, `Dark`, or
   `Auto` for the system's choice) instead of a CSS string. Replace
   `color_scheme: "dark".into()` with `color_scheme: ColorScheme::Dark`, and

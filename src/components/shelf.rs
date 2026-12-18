@@ -23,7 +23,7 @@ use dioxus::prelude::*;
 /// rsx! {
 ///     Shelf {
 ///         title: "Nearby courses",
-///         end: rsx! { Button { fill: ButtonFill::Clear, size: ButtonSize::Sm, "See all" } },
+///         end: rsx! { Button { fill: ButtonFill::Clear, size: ControlSize::Sm, "See all" } },
 ///         for course in courses {
 ///             Card { key: "{course}", title: course, "18 holes" }
 ///         }
@@ -123,7 +123,7 @@ fn ShelfPlaygroundDemo() -> Element {
                     end: rsx! {
                         crate::Button {
                             fill: crate::ButtonFill::Clear,
-                            size: crate::ButtonSize::Sm,
+                            size: crate::ControlSize::Sm,
                             "See all"
                         }
                     },

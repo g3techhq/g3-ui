@@ -18,16 +18,37 @@ pub enum ButtonFill {
     Clear,
 }
 
-/// [`Button`] size.
+/// How tall a control is: [`Button`], [`Input`](crate::Input),
+/// [`Select`](crate::Select), [`DatePicker`](crate::DatePicker),
+/// [`TimePicker`](crate::TimePicker), [`Searchbar`](crate::Searchbar),
+/// [`FilterSelect`](crate::FilterSelect) and
+/// [`FilterChecklist`](crate::FilterChecklist).
+///
+/// Controls of the same size are the same height, so a button beside a
+/// field lines up. The heights are the `--g3-control-height-*` custom
+/// properties: 32px small; 44px (iOS) or 40px (Material) standard; 52px (iOS)
+/// or 48px (Material) large. In a [`Header`](crate::Header) every control is
+/// the header's own height instead, `--g3-header-control-height` (32px).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
-pub enum ButtonSize {
-    /// Compact, for toolbars and dense rows.
+pub enum ControlSize {
+    /// Compact, for dense rows and filter bars.
     Sm,
     /// Standard.
     #[default]
     Md,
     /// Prominent, for a main call to action.
     Lg,
+}
+
+impl ControlSize {
+    /// The `data-size` a field-like control carries; standard has none.
+    pub(crate) fn data_value(self) -> Option<&'static str> {
+        match self {
+            Self::Sm => Some("sm"),
+            Self::Md => None,
+            Self::Lg => Some("lg"),
+        }
+    }
 }
 
 /// How a [`Button`] fills the width of its container.
@@ -65,8 +86,8 @@ pub fn Button(
     fill: Option<ButtonFill>,
     /// Color. Defaults to [`Color::Accent`].
     color: Option<Color>,
-    /// Size. Defaults to [`ButtonSize::Md`].
-    size: Option<ButtonSize>,
+    /// Size. Defaults to [`ControlSize::Md`].
+    size: Option<ControlSize>,
     /// Stretch to the container's width.
     expand: Option<ButtonExpand>,
     /// Disable the button.
@@ -113,9 +134,9 @@ pub fn Button(
         color => format!("g3-btn-{}", color.as_str()),
     };
     let size_cls = match size.unwrap_or_default() {
-        ButtonSize::Sm => "g3-btn-sm",
-        ButtonSize::Md => "g3-btn-md-size",
-        ButtonSize::Lg => "g3-btn-lg",
+        ControlSize::Sm => "g3-btn-sm",
+        ControlSize::Md => "g3-btn-md-size",
+        ControlSize::Lg => "g3-btn-lg",
     };
     let expand_cls = match expand {
         Some(ButtonExpand::Block) => "g3-btn-expand-block",
@@ -175,7 +196,7 @@ pub fn Button(
 fn ButtonPlaygroundDemo() -> Element {
     let fill = use_signal(|| ButtonFill::Solid);
     let color = use_signal(|| Color::Accent);
-    let size = use_signal(|| ButtonSize::Md);
+    let size = use_signal(|| ControlSize::Md);
     let disabled = use_signal(|| false);
     let loading = use_signal(|| false);
     let expand = use_signal(|| false);
@@ -202,9 +223,9 @@ fn ButtonPlaygroundDemo() -> Element {
                     ],
                 }
                 crate::SegmentGroup { value: size, label: "Size",
-                    crate::SegmentButton { value: ButtonSize::Sm, "Sm" }
-                    crate::SegmentButton { value: ButtonSize::Md, "Md" }
-                    crate::SegmentButton { value: ButtonSize::Lg, "Lg" }
+                    crate::SegmentButton { value: ControlSize::Sm, "Sm" }
+                    crate::SegmentButton { value: ControlSize::Md, "Md" }
+                    crate::SegmentButton { value: ControlSize::Lg, "Lg" }
                 }
                 crate::Checkbox { checked: disabled, label: "Disabled" }
                 crate::Checkbox { checked: loading, label: "Loading" }

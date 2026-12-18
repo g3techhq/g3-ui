@@ -48,6 +48,9 @@ pub fn FilterSelect<T: Clone + PartialEq + 'static>(
     disabled: Option<bool>,
     /// Element id of the pill's trigger. Generated when omitted.
     id: Option<String>,
+    /// Height of the pill. Defaults to
+    /// [`ControlSize::Sm`](crate::ControlSize::Sm), the height of a chip.
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the pill's wrapper.
@@ -94,6 +97,7 @@ pub fn FilterSelect<T: Clone + PartialEq + 'static>(
                 disabled,
                 id,
                 mode,
+                size: size.unwrap_or(crate::ControlSize::Sm),
                 onchange: move |picked: T| {
                     if let Some(onchange) = onchange {
                         onchange.call(picked);

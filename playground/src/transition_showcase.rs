@@ -4,10 +4,10 @@ use dioxus::prelude::*;
 use dioxus_icons::lucide::{CircleUserRound, Headphones, Library, Radio};
 use g3_route_transitions::{RouteTransitionPageRegion, animated_navigate};
 use g3_ui::{
-    AdaptiveNav, AdaptiveNavCompact, AppWrapper, Badge, Button, ButtonExpand, ButtonFill,
-    ButtonSize, Card, Color, Content, Header, Item, ItemDetail, List, ListLines, NavItem,
-    NavItemGroup, PlaygroundDemoFrame, SegmentButton, SegmentGroup, Space, Stack, TabLayout, Text,
-    TextTone, TextVariant, ThemeProvider,
+    AdaptiveNav, AdaptiveNavCompact, AppWrapper, Badge, Button, ButtonExpand, ButtonFill, Card,
+    Color, Content, ControlSize, Header, Item, ItemDetail, List, ListLines, NavItem, NavItemGroup,
+    PlaygroundDemoFrame, SegmentButton, SegmentGroup, Space, Stack, TabLayout, Text, TextTone,
+    TextVariant, ThemeProvider,
 };
 
 use super::{PlaygroundViewport, Route, active_playground_settings};
@@ -214,13 +214,13 @@ fn ListenContent() -> Element {
             p { "Afterglow · Track 3 of 9" }
             div { class: "transition-showcase-actions",
                 Button {
-                    size: ButtonSize::Sm,
+                    size: ControlSize::Sm,
                     to: Route::TransitionAlbum {},
                     "Open album"
                 }
 
                 Button {
-                    size: ButtonSize::Sm,
+                    size: ControlSize::Sm,
                     fill: ButtonFill::Outline,
                     to: Route::TransitionQueue {},
                     "Open queue"
@@ -282,7 +282,7 @@ fn RadioContent() -> Element {
             p { "This week: a record that only makes sense on the second side." }
             div { class: "transition-showcase-actions",
                 Button {
-                    size: ButtonSize::Sm,
+                    size: ControlSize::Sm,
                     to: Route::TransitionEpisode {},
                     "Open episode"
                 }

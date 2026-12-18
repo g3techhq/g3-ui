@@ -195,6 +195,9 @@ pub fn Select<T: Clone + PartialEq + 'static>(
     /// is not exactly an option, for lists that also take new entries (a new
     /// payee). Called with the text; the app decides what it becomes.
     on_typed: Option<EventHandler<String>>,
+    /// Height, shared with buttons and other fields. Defaults to
+    /// [`ControlSize::Md`](crate::ControlSize::Md).
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the field wrapper.
@@ -284,6 +287,7 @@ pub fn Select<T: Clone + PartialEq + 'static>(
             // A combobox, unlike a plain button, can be marked required.
             role: "combobox",
             class: classes(["g3-input", "g3-select", mode.pick("g3-input-ios", "g3-input-md")]),
+            "data-size": size.and_then(crate::ControlSize::data_value),
             disabled,
             aria_haspopup: "listbox",
             aria_expanded: open().to_string(),
@@ -469,11 +473,17 @@ fn SelectPlaygroundDemo() -> Element {
     let club = use_signal(|| "Driver".to_string());
     let disabled = use_signal(|| false);
     let width = use_signal(|| SelectWidth::Fill);
+    let size = use_signal(|| crate::ControlSize::Md);
 
     rsx! {
         crate::PlaygroundDemoFrame {
             controls: rsx! {
                 crate::Checkbox { checked: disabled, label: "Disabled" }
+                crate::SegmentGroup { value: size, label: "Size",
+                    crate::SegmentButton { value: crate::ControlSize::Sm, "Sm" }
+                    crate::SegmentButton { value: crate::ControlSize::Md, "Md" }
+                    crate::SegmentButton { value: crate::ControlSize::Lg, "Lg" }
+                }
                 Select {
                     label: "Width",
                     value: width,
@@ -490,6 +500,7 @@ fn SelectPlaygroundDemo() -> Element {
                 label: "Club",
                 value: club,
                 width: width(),
+                size: size(),
                 disabled: disabled(),
                 helper: format!("Selected: {club}"),
                 options: vec![
@@ -499,9 +510,20 @@ fn SelectPlaygroundDemo() -> Element {
                     SelectOption::from("Putter").disabled(),
                 ],
             }
+            // A button of the same size is the same height.
+            crate::Stack { horizontal: true, align: crate::StackAlign::Center,
+                Select::<String> {
+                    aria_label: "Tee",
+                    width: SelectWidth::Fit,
+                    size: size(),
+                    options: vec![SelectOption::from("Blue tees"), SelectOption::from("White tees")],
+                }
+                crate::Button { size: size(), "Book" }
+            }
             Select::<String> {
                 label: "Course",
                 width: width(),
+                size: size(),
                 searchable: true,
                 placeholder: "Type to find a course",
                 on_typed: move |_text: String| {},

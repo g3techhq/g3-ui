@@ -52,6 +52,7 @@ pub(crate) fn picker_trigger(
     invalid: bool,
     disabled: bool,
     mode: ComponentMode,
+    size: Option<crate::ControlSize>,
     icon: Element,
 ) -> Element {
     let value_id = format!("{id}-value");
@@ -62,6 +63,7 @@ pub(crate) fn picker_trigger(
             id: id.to_string(),
             r#type: "button",
             class: classes(["g3-input", "g3-select", "g3-picker-trigger", mode.pick("g3-input-ios", "g3-input-md")]),
+            "data-size": size.and_then(crate::ControlSize::data_value),
             disabled,
             aria_haspopup: "dialog",
             aria_expanded: open().to_string(),
@@ -213,6 +215,9 @@ pub fn DatePicker(
     onchange: Option<EventHandler<CalendarDate>>,
     /// Element id of the field. Generated when not given.
     id: Option<String>,
+    /// Height, shared with buttons and other fields. Defaults to
+    /// [`ControlSize::Md`](crate::ControlSize::Md).
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the field wrapper.
@@ -280,6 +285,7 @@ pub fn DatePicker(
         invalid,
         disabled,
         mode,
+        size,
         calendar_icon(),
     );
     let headline = draft_choice().map(|date| short_date(&strings, date));

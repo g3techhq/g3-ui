@@ -1,7 +1,7 @@
 //! Overlays opened from code: toasts, alerts, and action sheets.
 use super::{
     ActionSheet, ActionSheetButton, Alert, AlertButton, AlertInput, AlertResult, Button,
-    ButtonFill, ButtonSize, Color, Toast, ToastDuration, ToastPosition,
+    ButtonFill, Color, ControlSize, Toast, ToastDuration, ToastPosition,
 };
 use crate::theme::use_strings;
 use dioxus::prelude::*;
@@ -576,7 +576,7 @@ fn QueuedToast(
         rsx! {
             Button {
                 fill: ButtonFill::Clear,
-                size: ButtonSize::Sm,
+                size: ControlSize::Sm,
                 onclick: move |_| {
                     on_press();
                     open.set(false);

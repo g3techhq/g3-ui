@@ -52,6 +52,9 @@ pub fn FilterChecklist<T: Clone + PartialEq + 'static>(
     disabled: Option<bool>,
     /// Element id of the list. Generated when omitted.
     id: Option<String>,
+    /// Height of the pill. Defaults to
+    /// [`ControlSize::Sm`](crate::ControlSize::Sm), the height of a chip.
+    size: Option<crate::ControlSize>,
     /// Platform look. Defaults to the ambient mode.
     mode: Option<ComponentMode>,
     /// Extra classes for the pill's wrapper.
@@ -127,6 +130,7 @@ pub fn FilterChecklist<T: Clone + PartialEq + 'static>(
             r#type: "button",
             role: "combobox",
             class: classes(["g3-input", "g3-select", mode.pick("g3-input-ios", "g3-input-md")]),
+            "data-size": size.unwrap_or(crate::ControlSize::Sm).data_value(),
             disabled,
             aria_haspopup: "listbox",
             aria_expanded: open().to_string(),

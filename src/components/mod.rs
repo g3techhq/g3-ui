@@ -144,7 +144,7 @@ pub use avatar::{Avatar, AvatarSize};
 pub use back_button::BackButton;
 pub use badge::Badge;
 pub use bottom_sheet::BottomSheet;
-pub use button::{Button, ButtonExpand, ButtonFill, ButtonSize};
+pub use button::{Button, ButtonExpand, ButtonFill, ControlSize};
 pub use calendar::Calendar;
 pub use card::{Card, CardVariant};
 pub use checkbox::{Checkbox, ControlLabelPlacement};

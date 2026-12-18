@@ -14,8 +14,8 @@ pub fn Landing() -> Element {
                     p { class: "landing-lead", "Form controls, navigation, overlays, and responsive layouts for Dioxus." }
                     p { "Use the same components in browsers and Android, iOS, and desktop web views." }
                     g3_ui::Stack { horizontal: true, wrap: true, class: "landing-actions",
-                        Button { size: ButtonSize::Lg, to: Route::Guide { slug: "getting-started".into() }, "Get started" }
-                        Button { fill: ButtonFill::Outline, size: ButtonSize::Lg, to: Route::ComponentDemo { slug: "button".into() }, "Components" }
+                        Button { size: ControlSize::Lg, to: Route::Guide { slug: "getting-started".into() }, "Get started" }
+                        Button { fill: ButtonFill::Outline, size: ControlSize::Lg, to: Route::ComponentDemo { slug: "button".into() }, "Components" }
                     }
                 }
                 LandingPreview {}

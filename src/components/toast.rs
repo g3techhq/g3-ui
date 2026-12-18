@@ -305,7 +305,7 @@ fn ToastPlaygroundDemo() -> Element {
                     action: rsx! {
                         crate::Button {
                             fill: crate::ButtonFill::Clear,
-                            size: crate::ButtonSize::Sm,
+                            size: crate::ControlSize::Sm,
                             onclick: move |_| open.set(false),
                             "Undo"
                         }

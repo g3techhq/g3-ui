@@ -75,6 +75,18 @@
     --g3-z-sheet: 90;
     --g3-z-modal: 100;
     --g3-z-toast: 110;
+
+    /* Control heights (`ControlSize`). Buttons and field-like controls of one
+       size share a height, so a button beside a field lines up. Standard and
+       large follow the platform: iOS's 44pt touch height, Material 3's 40dp
+       button. In a header every control takes the toolbar height instead,
+       Ionic's 32px toolbar button. */
+    --g3-control-height-sm: 32px;
+    --g3-control-height-ios: 44px;
+    --g3-control-height-md: 40px;
+    --g3-control-height-lg-ios: 52px;
+    --g3-control-height-lg-md: 48px;
+    --g3-header-control-height: 32px;
 }
 
 /* Derived tokens. Declared wherever a theme can be applied, so they mix the
@@ -420,29 +432,29 @@ body.g3-overlay-scroll-locked {
 }
 
 .g3-btn-ios.g3-btn-sm {
-    min-height: 32px;
+    min-height: var(--g3-control-height-sm);
     border-radius: 8px;
 }
 
 .g3-btn-ios.g3-btn-md-size {
-    min-height: 44px;
+    min-height: var(--g3-control-height-ios);
 }
 
 .g3-btn-ios.g3-btn-lg {
-    min-height: 52px;
+    min-height: var(--g3-control-height-lg-ios);
     border-radius: 14px;
 }
 
 .g3-btn-md.g3-btn-sm {
-    min-height: 32px;
+    min-height: var(--g3-control-height-sm);
 }
 
 .g3-btn-md.g3-btn-md-size {
-    min-height: 36px;
+    min-height: var(--g3-control-height-md);
 }
 
 .g3-btn-md.g3-btn-lg {
-    min-height: 48px;
+    min-height: var(--g3-control-height-lg-md);
 }
 
 .g3-btn-expand-full.g3-btn-ios,
@@ -1107,7 +1119,7 @@ body.g3-overlay-scroll-locked {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    min-height: 44px;
+    min-height: var(--g3-control-height-ios);
     margin: 0;
     padding: 0.625rem 0.875rem;
     border: 1px solid var(--g3-color-control-border);
@@ -1146,6 +1158,29 @@ textarea.g3-input {
 
 .g3-input-md {
     border-radius: 4px;
+}
+
+/* Field heights follow `ControlSize`, as buttons do. A single-line field
+   takes its height from the token, not its padding, so its text stays
+   centred at every size; a textarea keeps its own. */
+.g3-input:not(textarea) {
+    padding-block: 0.25rem;
+}
+
+.g3-input-md:not(textarea) {
+    min-height: var(--g3-control-height-md);
+}
+
+.g3-input[data-size="sm"] {
+    min-height: var(--g3-control-height-sm);
+}
+
+.g3-input-ios[data-size="lg"] {
+    min-height: var(--g3-control-height-lg-ios);
+}
+
+.g3-input-md[data-size="lg"] {
+    min-height: var(--g3-control-height-lg-md);
 }
 
 .g3-input:focus,
@@ -1547,8 +1582,11 @@ button.g3-chip:focus-visible {
     padding-inline-end: 6rem;
 }
 
-.g3-searchbar-ios .g3-input {
+.g3-searchbar-ios .g3-input:not([data-size]) {
     min-height: 36px;
+}
+
+.g3-searchbar-ios .g3-input {
     padding-block: 0.4375rem;
     border: 0;
     background: color-mix(in srgb, var(--g3-color-text) 8%, transparent);
@@ -3359,9 +3397,16 @@ button.g3-chip,
 .g3-header-ios .g3-header-toolbar:has(> .g3-searchbar) {
     padding: 0 0.5rem 0.5rem;
 }
+/* Every control in a header is the toolbar's height, in both modes, so a
+   button, a select and a field side by side line up (Ionic's toolbar
+   buttons are 32px in both). Three classes, so it outranks any
+   `ControlSize` a control in the header was given. */
+.g3-header :is(.g3-header-slot, .g3-header-toolbar-row) .g3-btn,
+.g3-header :is(.g3-header-slot, .g3-header-toolbar-row) .g3-input:not(textarea) {
+    min-height: var(--g3-header-control-height);
+    height: var(--g3-header-control-height);
+}
 .g3-header-ios .g3-header-slot .g3-btn {
-    min-height: 32px;
-    height: 32px;
     padding-inline: 0.5rem;
     font-size: 17px;
 }
@@ -3690,7 +3735,6 @@ button.g3-chip,
 }
 
 .g3-filter .g3-input.g3-select {
-    min-height: 2rem;
     padding: 0 0.625rem 0 0.75rem;
     border: 1px solid var(--g3-color-border);
     border-radius: 999px;
@@ -8468,8 +8512,11 @@ td[aria-selected="true"] > .g3-calendar-day {
             line-height: 1.2;
         }
 
-        .g3-app[data-g3-dynamic-type="true"] .g3-header-ios .g3-header-slot .g3-btn {
+        .g3-app[data-g3-dynamic-type="true"] .g3-header :is(.g3-header-slot, .g3-header-toolbar-row) :is(.g3-btn, .g3-input:not(textarea)) {
             height: auto;
+        }
+
+        .g3-app[data-g3-dynamic-type="true"] .g3-header-ios .g3-header-slot .g3-btn {
             font-size: 1rem;
         }
 
