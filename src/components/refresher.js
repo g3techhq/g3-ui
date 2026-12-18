@@ -40,6 +40,29 @@ if (root) {
     };
     // The script edits the label outside Dioxus, so it restores it itself once
     // the app's `refreshing` flag clears; a fast refresh may never re-render it.
+    // While refreshing, the content sits an indicator's height lower. A reader
+    // who scrolled on before the refresh finished had it slide back up under
+    // them, along with whatever they were reading, at the moment the new rows
+    // landed. With scroll enough to spare, the shift is traded for scroll in
+    // one frame instead, so nothing on screen moves. Nearer the top, where the
+    // indicator is still in view, it closes as it always did.
+    const rest = () => {
+        const content = root.querySelector(":scope > .g3-refresher-content");
+        const parent = scrollParent();
+        let shift = 0;
+        try {
+            if (content) shift = new DOMMatrixReadOnly(getComputedStyle(content).transform).m42;
+        } catch (_) {}
+        if (!content || !parent || shift <= 0 || parent.scrollTop < shift) {
+            root.setAttribute("data-state", "idle");
+            return;
+        }
+        content.style.transition = "none";
+        root.setAttribute("data-state", "idle");
+        parent.scrollTop -= shift;
+        void content.offsetHeight;
+        content.style.transition = "";
+    };
     const settle = () => {
         if (root.dataset.refreshing === "true") {
             if (label) label.textContent = TEXT.refreshing;
@@ -47,7 +70,7 @@ if (root) {
             return;
         }
         pending = false;
-        root.setAttribute("data-state", "idle");
+        rest();
         root.style.setProperty("--g3-refresher-progress", "0");
         if (label) label.textContent = TEXT.pull;
     };

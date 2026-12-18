@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
 Apps change their requirement to `g3-ui = "0.9"`. The `transitions` feature
 needs g3-route-transitions 0.7.1 (`use_route_navigation`), a patch update
 for apps already on `"0.7"`.
