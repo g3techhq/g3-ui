@@ -496,51 +496,54 @@ fn SelectPlaygroundDemo() -> Element {
                     ],
                 }
             },
-            Select {
-                label: "Club",
-                value: club,
-                width: width(),
-                size: size(),
-                disabled: disabled(),
-                helper: format!("Selected: {club}"),
-                options: vec![
-                    SelectOption::from("Driver"),
-                    SelectOption::from("Iron").description("3 through 9"),
-                    SelectOption::from("Wedge"),
-                    SelectOption::from("Putter").disabled(),
-                ],
-            }
-            // A button of the same size is the same height.
-            crate::Stack { horizontal: true, align: crate::StackAlign::Center,
-                Select::<String> {
-                    aria_label: "Tee",
-                    width: SelectWidth::Fit,
+            crate::Stack { gap: crate::Space::Md,
+                Select {
+                    label: "Club",
+                    value: club,
+                    width: width(),
                     size: size(),
-                    options: vec![SelectOption::from("Blue tees"), SelectOption::from("White tees")],
+                    disabled: disabled(),
+                    helper: format!("Selected: {club}"),
+                    options: vec![
+                        SelectOption::from("Driver"),
+                        SelectOption::from("Iron").description("3 through 9"),
+                        SelectOption::from("Wedge"),
+                        SelectOption::from("Putter").disabled(),
+                    ],
                 }
-                crate::Button { size: size(), "Book" }
-            }
-            Select::<String> {
-                label: "Course",
-                width: width(),
-                size: size(),
-                searchable: true,
-                placeholder: "Type to find a course",
-                on_typed: move |_text: String| {},
-                options: vec![
-                    SelectOption::from("Pebble Creek"),
-                    SelectOption::from("Front nine").indent(1).keywords("Pebble Creek"),
-                    SelectOption::from("Back nine").indent(1).keywords("Pebble Creek"),
-                    SelectOption::from("Riverbend"),
-                    SelectOption::from("Oak Hollow").description("Par 3"),
-                ],
-            }
-            Select::<u8> {
-                label: "Tee time",
-                width: width(),
-                placeholder: "Choose a time",
-                options: vec![SelectOption::new(8, "8:00"), SelectOption::new(9, "9:00")],
-                default_value: 0,
+                // A button of the same size is the same height.
+                crate::Stack { horizontal: true, align: crate::StackAlign::Center,
+                    Select::<String> {
+                        aria_label: "Tee",
+                        width: SelectWidth::Fit,
+                        size: size(),
+                        options: vec![SelectOption::from("Blue tees"), SelectOption::from("White tees")],
+                    }
+                    crate::Button { size: size(), "Book" }
+                }
+                Select::<String> {
+                    label: "Course",
+                    width: width(),
+                    size: size(),
+                    searchable: true,
+                    placeholder: "Type to find a course",
+                    on_typed: move |_text: String| {},
+                    options: vec![
+                        SelectOption::from("Pebble Creek"),
+                        SelectOption::from("Front nine").indent(1).keywords("Pebble Creek"),
+                        SelectOption::from("Back nine").indent(1).keywords("Pebble Creek"),
+                        SelectOption::from("Riverbend"),
+                        SelectOption::from("Oak Hollow").description("Par 3"),
+                    ],
+                }
+                Select::<u8> {
+                    label: "Tee time",
+                    width: width(),
+                    size: size(),
+                    placeholder: "Choose a time",
+                    options: vec![SelectOption::new(8, "8:00"), SelectOption::new(9, "9:00")],
+                    default_value: 0,
+                }
             }
         }
     }
